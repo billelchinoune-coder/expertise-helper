@@ -3383,6 +3383,17 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
             d = acad.Documents.Item(i - 1)
             try:
                 if d.FullName and os.path.normcase(os.path.abspath(d.FullName)) == target:
+                    try:
+                        _saved = bool(d.Saved)
+                    except Exception:
+                        _saved = True
+                    if not _saved:
+                        # never discard the user's unsaved edits: write the new plan beside it instead
+                        alt = os.path.splitext(out_dwg)[0] + "_جديد.dwg"
+                        print("PV.dwg modified & unsaved; using " + alt, flush=True)
+                        out_dwg = alt
+                        target = os.path.normcase(os.path.abspath(out_dwg))
+                        break
                     d.Close(False)
             except Exception:
                 pass

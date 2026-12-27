@@ -27,6 +27,20 @@ def app_log(msg):
     except Exception:
         pass
 
+
+def backup_existing(path, tag="avant_generation"):
+    """Before overwriting a user's PV.dwg / pv.docx, keep a timestamped copy next to it."""
+    try:
+        if path and os.path.isfile(path) and os.path.getsize(path) > 1000:
+            base, ext = os.path.splitext(path)
+            dst = base + "_" + tag + "_" + time.strftime("%Y%m%d_%H%M%S") + ext
+            shutil.copy2(path, dst)
+            app_log("backup existing " + path + " -> " + dst)
+            return dst
+    except Exception as ex:
+        app_log("backup failed " + repr(ex))
+    return None
+
 def _json_clean(o):
     return json.loads(json.dumps(o, ensure_ascii=False, default=str))
 
@@ -1550,6 +1564,14 @@ class Handler(BaseHTTPRequestHandler):
                         _v = str(b2.get(_sd) or "").strip()
                         if not _v or ("فائض" in _v) or ("مجموعة ملكية" in _v):
                             b2[_sd] = phys_bounds[_sd]
+                # never keep stale «فائض / مجموعة ملكية» values from the template/UI
+                b2 = {k: str(v or "").strip() for k, v in b2.items()
+                      if str(v or "").strip() and ("فائض" not in str(v)) and ("مجموعة ملكية" not in str(v))}
+                if not b2 or any(k not in b2 for k in ("N", "S", "E", "W")):
+                    if phys_bounds and len(phys_bounds) >= 2:
+                        for _pk, _pv in phys_bounds.items():
+                            if _pv and _pk not in b2:
+                                b2[_pk] = _pv
                 F2["boundaries"] = {k: pad_refs_text(v) for k, v in b2.items() if str(v or "").strip()}
                 F["boundaries"] = F2["boundaries"]
             dn_chk = str(F2.get("demandeur") or "").strip()
@@ -1612,6 +1634,7 @@ class Handler(BaseHTTPRequestHandler):
             rep.generate_report(tpl, tmp_docx, F2)
             try:
                 if os.path.exists(out_docx):
+                    backup_existing(out_docx, "avant_generation")
                     os.remove(out_docx)
                 os.replace(tmp_docx, out_docx)
             except PermissionError:
@@ -1681,6 +1704,11 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             ok_plan = False
             attempt_path = out_plan
+            # keep a timestamped copy of any existing plan before cadplan copies the template over it
+            try:
+                backup_existing(out_plan, "avant_generation")
+            except Exception:
+                pass
             for _pa in range(3):
                 try:
                     res_plan = cadplan.generate_plan(raw_dwg, attempt_path, PF, sat_jpg)
