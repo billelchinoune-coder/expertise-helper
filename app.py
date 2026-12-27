@@ -49,16 +49,25 @@ def detect_unit_k(raw_dwg, sat_path, co, info=None):
             st2.st_size, int(st2.st_mtime), int(co))).encode()).hexdigest()[:20]
         c = _unit_cache_load()
         if key in c:
-            return float(c[key].get("k") or 1.0), c[key].get("geo")
+            # Never trust a low-confidence cached unit factor: an old failed geolocation
+            # could have stored k=4 (area /16), which silently turns 408 m² into 25 m².
+            try:
+                _csc = float(c[key].get("score") or 0.0)
+            except Exception:
+                _csc = 0.0
+            if _csc >= 0.60:
+                return float(c[key].get("k") or 1.0), c[key].get("geo")
         if info is None:
             info = cadplan.raw_source_info(raw_dwg)
         sc, k, geo = locate.detect_units(info, sat_path, co)
-        if not sc or sc < 0.42:
+        if not sc or float(sc) < 0.60:
+            # no reliable unit match → keep the normal metric levant (1 unit = 1 m)
             k = 1.0
+            geo = None
         geo_min = None
         if isinstance(geo, dict) and geo.get("ok"):
             geo_min = {gk: geo.get(gk) for gk in ("ok", "lat", "lon", "score", "se", "il", "source", "from")}
-        c[key] = {"k": k, "score": sc, "geo": geo_min}
+        c[key] = {"k": k, "score": float(sc or 0.0), "geo": geo_min}
         try:
             os.makedirs(os.path.join(APP_DIR, "data"), exist_ok=True)
             json.dump(c, open(os.path.join(APP_DIR, "data", "unit_cache.json"), "w", encoding="utf-8"), ensure_ascii=False)
