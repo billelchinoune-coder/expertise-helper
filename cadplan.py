@@ -1671,18 +1671,43 @@ def _source_info(doc, unit_k=1.0):
             except Exception:
                 pass
     if site_green_bb: site_green_bb = site_green_bb[1]
-    if green_area:
+    if green_area and green_bb:
+        best_mp = None
+        gx0, gy0, gx1, gy1 = green_bb
+        gcx, gcy = (gx0 + gx1) / 2.0, (gy0 + gy1) / 2.0
         for i in range(ms.Count):
             e = ms.Item(i)
             try:
-                if e.ObjectName == "AcDbPolyline" and int(e.Color) == 3 and float(e.Area) > 1:
-                    bb = _ent_bbox(e)
-                    if bb and bb[2] <= (frame[1][2] + 2 if frame else 0):
-                        c = list(e.Coordinates)
-                        main_pts = list(zip(c[0::2], c[1::2]))
-                        break
+                if e.ObjectName not in ("AcDbPolyline", "AcDb2dPolyline"):
+                    continue
+                col = int(e.Color)
+                if col == 256:
+                    try:
+                        col = int(doc.Layers.Item(e.Layer).Color)
+                    except Exception:
+                        col = 256
+                if col != 3:
+                    continue
+                ea = float(e.Area)
+                if ea <= 1:
+                    continue
+                bb = _ent_bbox(e)
+                if not bb:
+                    continue
+                if frame and not (bb[0] >= frame[1][0] - 2 and bb[2] <= frame[1][2] + 2):
+                    continue
+                cx_ = (bb[0] + bb[2]) / 2.0; cy_ = (bb[1] + bb[3]) / 2.0
+                score = abs(ea - float(green_area)) + math.hypot(cx_ - gcx, cy_ - gcy) * 10.0
+                if best_mp is None or score < best_mp[0]:
+                    c = list(e.Coordinates)
+                    stride = 3 if e.ObjectName == "AcDb2dPolyline" else 2
+                    pts_cand = list(zip(c[0::stride], c[1::stride]))
+                    if len(pts_cand) >= 3:
+                        best_mp = (score, pts_cand)
             except Exception:
                 pass
+        if best_mp is not None:
+            main_pts = best_mp[1]
     out = {"frame": frame, "raster_bb": raster_bb, "green_area": green_area, "green_bb": green_bb,
             "site_green_bb": site_green_bb, "site_pts": site_pts, "main_pts": main_pts, "has_hatch": has_hatch,
             "parcel_hatch_pattern": parcel_hatch_pattern, "parcel_kind": parcel_kind,
@@ -2140,16 +2165,26 @@ def suggest_physical_boundaries_file(raw_dwg, co, sat_jpg=None, unit_k=1.0):
 
 def _insert_block(doc, path_fwd, ins, scale):
     ms = doc.ModelSpace
+    before_count = ms.Count
     before = set()
-    for i in range(ms.Count):
+    for i in range(before_count):
         try: before.add(str(ms.Item(i).Handle))
         except Exception: pass
     lisp = '(command "_.-INSERT" "%s" "_non" \'(%.4f %.4f 0.0) "%s" "%s" "0")\n' % (
         path_fwd, ins[0], ins[1], ("%.6f" % scale), ("%.6f" % scale))
     _send(doc, lisp)
-    time.sleep(0.8)
-    _send(doc, '(command "_.EXPLODE" (entlast))\n')
-    time.sleep(0.8)
+    inserted = False
+    for _ in range(12):
+        time.sleep(0.5)
+        if ms.Count > before_count:
+            inserted = True
+            break
+    if inserted:
+        _send(doc, '(command "_.EXPLODE" (entlast))\n')
+        for _ in range(8):
+            time.sleep(0.4)
+            if ms.Count > before_count + 1:
+                break
     new = []
     for i in range(ms.Count):
         try:
@@ -2214,8 +2249,9 @@ def _style_entities(ents, box, tol, color_code=3, drop_frame_area=None, parcel_a
             pass
 
 def _area_parts(area):
-    m2 = float(area or 0)
-    ha = int(m2 // 10000); ar = int((m2 % 10000) // 100); ca = int(round(m2 - ha * 10000 - ar * 100))
+    total_ca = int(round(max(0.0, float(area or 0))))
+    ha, rem = divmod(total_ca, 10000)
+    ar, ca = divmod(rem, 100)
     return ha, ar, ca
 
 def _rewrite_value(ms, t, new_text, color_code=None, height=None):
@@ -2660,7 +2696,7 @@ def _add_cadastral_overlay(doc, ms, ins, scale, info, F, satellite_jpg=None):
                             plg = ms.AddLightWeightPolyline(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, flat))
                             plg.Closed = True
                             plg.ConstantWidth = 0.7
-                            plg.Color = 3
+                            plg.Color = COLORS.get((F.get("color") or "").strip(), 3)
                         except Exception:
                             pass
                     return res_ex
@@ -2740,14 +2776,14 @@ def _add_cadastral_overlay(doc, ms, ins, scale, info, F, satellite_jpg=None):
             plg = ms.AddLightWeightPolyline(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, flat))
             plg.Closed = True
             plg.ConstantWidth = 0.7
-            plg.Color = 3
+            plg.Color = COLORS.get((F.get("color") or "").strip(), 3)
         except Exception:
             pass
     except Exception as ex:
         print("cadastral overlay err", ex)
     return rings_out
 
-def _hide_point_layers(doc, ms):
+def _hide_point_layers(doc, ms, only_handles=None):
     """Hide survey/topo point layers (like models: TOPOJIS off) and remove point markers."""
     hidden = []
     try:
@@ -2770,6 +2806,8 @@ def _hide_point_layers(doc, ms):
             except Exception: continue
             try: ly = e.Layer
             except Exception: ly = ""
+            if only_handles is not None and str(e.Handle) not in only_handles:
+                continue
             if on in ("CvDbPLPoint", "AcDbPoint") or ly in hidden:
                 try: e.Delete()
                 except Exception: pass
@@ -3423,7 +3461,11 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
     _style_entities(new, (WINDOW[0] + 2, 1850.0, WINDOW[2] - 2, WINDOW[3] - 2), 2.0,
                     color_code=color_code, drop_frame_area=frame_area_t,
                     parcel_area=parcel_area_t, frame_box_t=frame_box_t)
-    _hide_point_layers(doc, ms)
+    _new_handles = set()
+    for _ne in new:
+        try: _new_handles.add(str(_ne.Handle))
+        except Exception: pass
+    _hide_point_layers(doc, ms, only_handles=_new_handles)
     # keep the surviving levant linework to overlay it on the big Google reference too
     lev_ents = []
     for e in new:
@@ -3459,7 +3501,7 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
             isx = isy = 1.0
             try:
                 co_ = int(F.get("co") or 0)
-                if co_ and satellite_jpg:
+                if co_ and satellite_jpg and not F.get("raster_bb_override"):
                     import locate as _loc2
                     _g2 = _loc2.locate(info, satellite_jpg, co_) or {}
                     _tr2 = _g2.get("transform") or {}
@@ -3565,9 +3607,13 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         for t in texts:
             try:
                 if "السلم" in (t.get("plain") or "") and re.search(r"1\s*/\s*\d+", t.get("plain") or ""):
-                    cur = t.get("plain") or ""
-                    nm = re.sub(r"1\s*/\s*\d+", "1/%d" % chosen_den, cur)
-                    t["obj"].TextString = (t.get("raw") or cur).replace(cur, nm, 1)
+                    raw_sc = t.get("raw") or t.get("plain") or ""
+                    nm_raw = re.sub(r"1\s*/\s*\d+", "1/%d" % chosen_den, raw_sc, count=1)
+                    if nm_raw == raw_sc:
+                        cur = t.get("plain") or ""
+                        nm = re.sub(r"1\s*/\s*\d+", "1/%d" % chosen_den, cur)
+                        nm_raw = raw_sc.replace(cur, nm, 1)
+                    t["obj"].TextString = nm_raw
                     break
             except Exception:
                 pass
@@ -3606,9 +3652,13 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         if "لبلدية" in t["plain"] and t["y"] > 2050:
             raw0 = t.get("raw") or ""
             m = re.search(r"لبلدية\s+(.+?)(?:\s*$|\\|$)", t["plain"])
-            oldc = "عين ولمان"
-            if oldc in raw0:
-                try: t["obj"].TextString = raw0.replace(oldc, str(F.get("commune", oldc)))
+            newc = str(F.get("commune") or "").strip()
+            oldc = m.group(1).strip() if m else "عين ولمان"
+            if newc and oldc in raw0:
+                try: t["obj"].TextString = raw0.replace(oldc, newc, 1)
+                except Exception: pass
+            elif newc and "عين ولمان" in raw0:
+                try: t["obj"].TextString = raw0.replace("عين ولمان", newc, 1)
                 except Exception: pass
             break
 
@@ -3658,17 +3708,20 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
                 ly = str(e.Layer or "").upper()
                 if ly in ("BOR", "COTATION"):
                     e.Delete(); continue
-                if on == "AcDbBlockReference" and not str(getattr(e, "Name", "") or "").upper().startswith("CAD_PLAN"):
-                    e.Delete(); continue
+                if on == "AcDbBlockReference":
+                    bn = str(getattr(e, "Name", "") or "").upper()
+                    if not (bn.startswith("CAD_PLAN") or bn.startswith("CHEMAL")):
+                        e.Delete(); continue
                 bb = _ent_bbox(e)
-                if bb and (bb[2] < 300 or bb[0] > 3500 or bb[3] < 1300 or bb[1] > 2400):
+                # preserve the sheet AND the wide side reference image/overlay to the left of SHEET[0]
+                if bb and (bb[2] < -2500 or bb[0] > 3500 or bb[3] < 400 or bb[1] > 3200):
                     e.Delete(); continue
             except Exception:
                 pass
     except Exception:
         pass
     try:
-        doc.SendCommand('(command "_.ZOOM" "_E")\\n')
+        doc.SendCommand('(command "_.ZOOM" "_E")\n')
     except Exception:
         pass
     saved = False

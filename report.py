@@ -278,6 +278,19 @@ def generate_report(template_path, out_path, F):
             desig_p = p
             break
     if desig_p is not None and F.get("designation"):
+        # remove stale bullet/group lines inherited from the template after designation
+        try:
+            di_pos = paras.index(desig_p)
+            stop_d = len(paras)
+            for k in ("bounds", "legal_head", "parts_head", "end"):
+                if head_idx.get(k) is not None and head_idx[k] > di_pos:
+                    stop_d = min(stop_d, head_idx[k])
+            for old_p in paras[di_pos + 1:stop_d]:
+                ot = _ptext(old_p)
+                if ot and (ot.lstrip().startswith(("-", "•", "–", "—", "*")) or "مجموعة ملكية رقم" in ot or "على المخطط القديم" in ot):
+                    old_p._p.getparent().remove(old_p._p)
+        except Exception:
+            pass
         set_para_text(desig_p, F["designation"])
         anchor = desig_p
         for line in (F.get("parts") or []):
@@ -319,17 +332,23 @@ def generate_report(template_path, out_path, F):
     # 6. legal paragraph = paragraph after الطبيعة القانونية heading (one paragraph per group)
     li = head_idx.get("legal_head")
     if li is not None:
-        # find next non-empty paragraph that is not a heading
-        for j in range(li + 1, min(li + 4, len(paras))):
-            if _ptext(paras[j]):
-                if F.get("legal"):
-                    legal_lines = [x.strip() for x in str(F.get("legal")).splitlines() if x.strip()]
-                    if legal_lines:
-                        set_para_text(paras[j], legal_lines[0])
-                        anchor = paras[j]
-                        for _ln in legal_lines[1:]:
-                            anchor = _insert_after(anchor, _ln)
-                break
+        stop_l = len(paras)
+        for k in ("bounds", "parts_head", "docs", "end"):
+            if head_idx.get(k) is not None and head_idx[k] > li:
+                stop_l = min(stop_l, head_idx[k])
+        legal_block = [p for p in paras[li + 1:stop_l] if _ptext(p)]
+        if legal_block and F.get("legal"):
+            legal_lines = [x.strip() for x in str(F.get("legal")).splitlines() if x.strip()]
+            if legal_lines:
+                set_para_text(legal_block[0], legal_lines[0])
+                anchor = legal_block[0]
+                for _ln in legal_lines[1:]:
+                    anchor = _insert_after(anchor, _ln)
+                for stale in legal_block[1:]:
+                    try:
+                        stale._p.getparent().remove(stale._p)
+                    except Exception:
+                        pass
 
     # 7. documents section — ID card + levant plan are NOT «وثائق مقدمة» (user rule):
     # show the heading only when real attachments/contracts are listed.
@@ -344,10 +363,7 @@ def generate_report(template_path, out_path, F):
         _dl = _d.replace("ـ", "")
         if any(k in _dl for k in _drop_words):
             continue
-        if any(k in _dl for k in _keep_words):
-            docs.append(_d)
-        else:
-            docs.append(_d)
+        docs.append(_d)
     if di is not None:
         # determine end of docs block
         stop = len(paras)

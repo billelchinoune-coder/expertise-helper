@@ -32,13 +32,15 @@ def _mdb_cache_path(co):
     return os.path.join(DATA_DIR, f"mdb_{int(co)}.json")
 
 def load_mdb(co):
+    c = get_commune(co)
     cp = _mdb_cache_path(co)
     if os.path.exists(cp):
         try:
-            return json.load(open(cp, encoding="utf-8"))
+            src_mdb = (c or {}).get("mdb")
+            if not src_mdb or not os.path.exists(src_mdb) or os.path.getmtime(cp) >= os.path.getmtime(src_mdb):
+                return json.load(open(cp, encoding="utf-8"))
         except Exception:
             pass
-    c = get_commune(co)
     if not c: return None
     from access_parser import AccessParser
     ap = AccessParser(c["mdb"])
@@ -123,15 +125,26 @@ def _parse_kmz(path):
     for pm in pms[1:]:
         try:
             name = re.search(r"<name>([^<]*)</name>", pm)
-            desc = re.search(r"<description><!\[CDATA\[(.*?)\]\]></description>", pm, re.S)
+            desc = re.search(r"<description>(?:<!\[CDATA\[(.*?)\]\]>|(.*?))</description>", pm, re.S)
             coords = re.search(r"<coordinates>([^<]+)</coordinates>", pm)
             if not coords: continue
             attrs = {}
+            wanted = ("se_no", "il_no", "il_no_nat", "wi_no", "co_no", "il_surf_cadastree", "il_surf_declare", "droit", "mode_approp", "copro")
             if desc:
-                for a, b in re.findall(r"<td>([^<]+)</td>\s*<td>([^<]*)</td>", desc.group(1)):
+                dbody = desc.group(1) if desc.group(1) is not None else (desc.group(2) or "")
+                dbody = html.unescape(dbody)
+                for a, b in re.findall(r"<td[^>]*>\s*([^<]+?)\s*</td>\s*<td[^>]*>\s*([^<]*?)\s*</td>", dbody, re.S):
                     a = a.strip()
-                    if a in ("se_no", "il_no", "il_no_nat", "wi_no", "co_no", "il_surf_cadastree", "il_surf_declare", "droit", "mode_approp", "copro"):
+                    if a in wanted:
                         attrs[a] = html.unescape(b).strip()
+            if "se_no" not in attrs:
+                for a, b in re.findall(r'''<SimpleData\s+name=["']([^"']+)["'][^>]*>([^<]*)</SimpleData>''', pm):
+                    if a.strip() in wanted:
+                        attrs[a.strip()] = html.unescape(b).strip()
+            if "se_no" not in attrs:
+                for a, b in re.findall(r'''<Data\s+name=["']([^"']+)["'][^>]*>\s*<value>([^<]*)</value>''', pm, re.S):
+                    if a.strip() in wanted:
+                        attrs[a.strip()] = html.unescape(b).strip()
             if "se_no" not in attrs: continue
             ring = []
             for t in coords.group(1).strip().split():
@@ -155,7 +168,8 @@ def load_kml_file(path):
     cp = os.path.join(CACHE_DIR, f"kmlf_{key}.json.gz")
     if os.path.exists(cp):
         try:
-            return json.load(gzip.open(cp, "rt", encoding="utf-8"))
+            if not os.path.exists(path) or os.path.getmtime(cp) >= os.path.getmtime(path):
+                return json.load(gzip.open(cp, "rt", encoding="utf-8"))
         except Exception:
             pass
     if not os.path.exists(path): return {}
@@ -251,7 +265,8 @@ def _urban_polys_cache(co):
     import zipfile, math as _m
     try:
         z = zipfile.ZipFile(src)
-        kml = z.read(z.namelist()[0]).decode("utf-8", "replace")
+        knames = [n for n in z.namelist() if n.lower().endswith(".kml")]
+        kml = z.read(knames[0] if knames else z.namelist()[0]).decode("utf-8", "replace")
     except Exception:
         kml = open(src, encoding="utf-8", errors="ignore").read()
     parts = kml.split("<Placemark")[1:]
@@ -351,7 +366,21 @@ def parcel_group_overlaps(info, geo, min_ratio=0.02):
         pts = (info or {}).get("main_pts") or []
         if len(pts) < 3:
             return out
-        prop_ll = [locate.raw_to_lonlat(geo, x, y) for x, y in pts]
+        anchor_off = (0.0, 0.0)
+        sp0 = (info or {}).get("site_pts") or []
+        if pts and sp0:
+            mcx = sum(float(p[0]) for p in pts) / len(pts)
+            mcy = sum(float(p[1]) for p in pts) / len(pts)
+            scx = sum(float(p[0]) for p in sp0) / len(sp0)
+            scy = sum(float(p[1]) for p in sp0) / len(sp0)
+            anchor_off = (mcx - scx, mcy - scy)
+        else:
+            gb = (info or {}).get("green_bb")
+            sg = (info or {}).get("site_green_bb")
+            if gb and sg:
+                anchor_off = ((gb[0] + gb[2]) / 2.0 - (sg[0] + sg[2]) / 2.0,
+                              (gb[1] + gb[3]) / 2.0 - (sg[1] + sg[3]) / 2.0)
+        prop_ll = [locate.raw_to_lonlat(geo, x, y, anchor_offset=anchor_off) for x, y in pts]
         prop_ll = [q for q in prop_ll if q]
         if len(prop_ll) < 3:
             return out
@@ -597,7 +626,7 @@ def auto_find_property(co, name_query, area=None):
         ratio = None; compatible = True; score = float(info["name_score"])
         if area and surf:
             ratio = float(surf) / area
-            if ratio < 0.9:
+            if ratio < 0.65:
                 compatible = False
             else:
                 # prefer area close to parcel area (parcel is part of the group)
@@ -609,7 +638,8 @@ def auto_find_property(co, name_query, area=None):
                     "legal": legal_sentence(co, sec, grp, {"ilot": it, "owners": m["owners"].get(il, [])}, c["display_ar"]),
                     "geolocated": False})
     out.sort(key=lambda x: (-x["name_score"], -(x["rank"])))
-    out = [o for o in out if o["compatible"]]
+    compat = [o for o in out if o["compatible"]]
+    out = compat if compat else out
     out.sort(key=lambda x: (-x["rank"],))
     narrow = [o for o in out if not o["ratio"] or o["ratio"] <= 30]
     return (narrow or out)[:12]
@@ -632,7 +662,8 @@ def candidate_from_md(co, sec, grp, area=None):
         pass
     ows = md.get("owners") or []
     ow = ows[0] if ows else {}
-    return {"code": md.get("code") or f"19{int(co):02d}{int(sec):03d}{int(grp):04d}", "sec": int(sec), "grp": int(grp),
+    wi = int(c.get("wi") or 19)
+    return {"code": md.get("code") or f"{wi:02d}{int(co):02d}{int(sec):03d}{int(grp):04d}", "sec": int(sec), "grp": int(grp),
             "ilot": it, "owner": ow, "owners": ows, "parcelles": md.get("parcelles") or [],
             "actes": md.get("actes") or [],
             "ratio": ratio, "compatible": compatible, "name_score": 40, "rank": round(score, 2),
@@ -681,16 +712,11 @@ def kml_lookup(co, sec, grp, with_neighbors=True, places=None):
             if p["se"] == me["se"] and p["il"] == me["il"]: continue
             b = p["bbox"]
             if b[0] > bx[2] + pad or b[2] < bx[0] - pad or b[1] > bx[3] + pad or b[3] < bx[1] - pad: continue
-            # min vertex-to-edge distance both ways (cheap)
-            best = 1e9
-            for (x, y) in me["ring"][::2] + p["ring"][::2]:
-                for r, other in ((me["ring"], p["ring"]), (p["ring"], me["ring"])):
-                    for i in range(0, len(r) - 1):
-                        if r is other or True: pass
+            # min vertex-to-edge distance both ways
             def mind(A, B):
                 d = 1e9
                 for i in range(len(A)):
-                    px, py = A[i]; ax, ay = A[i - 1]; bx_, by_ = A[(i + 1) % len(A)]
+                    px, py = A[i]
                     for j in range(len(B)):
                         d = min(d, _seg_dist(px, py, B[j][0], B[j][1], B[(j + 1) % len(B)][0], B[(j + 1) % len(B)][1]))
                 return d
@@ -743,7 +769,11 @@ def _docx_letterhead_ok(fp):
     try:
         import zipfile
         z = zipfile.ZipFile(fp)
-        x = z.read("word/document.xml").decode("utf-8", "ignore")[:60000]
+        parts = []
+        for nm in z.namelist():
+            if nm == "word/document.xml" or re.match(r"word/header\d*\.xml$", nm):
+                parts.append(z.read(nm).decode("utf-8", "ignore"))
+        x = "\n".join(parts)
         return ("حي 20" in x) or ("مسكن اجتماعي" in x) or ("مسكن إجتماعي" in x) or ("مسكن تساهمي" in x)
     except Exception:
         return False
@@ -832,7 +862,7 @@ _AR_MAP = [
 _NAME_DICT = {
     "KOUSSA": "كوسة", "AMIRE": "أمير", "AMIR": "أمير", "AMER": "عامر", "AMAR": "عمار", "AMMAR": "عمار",
     "SOUAD": "سعاد", "SAIF": "سيف", "ISLAM": "إسلام", "ABDEL": "عبد", "ABD": "عبد", "EDDINE": "الدين",
-    "MOHAMED": "محمد", "MOHAMMED": "محمد", "AHMED": "أحمد", "ALI": "علي", "OMAR": "عمر", "AMAR": "عمار",
+    "MOHAMED": "محمد", "MOHAMMED": "محمد", "AHMED": "أحمد", "ALI": "علي", "OMAR": "عمر",
     "BENDJIDIA": "بنجدية", "MESSAHEL": "مساهل", "HOCINE": "حسين", "FATIMA": "فاطمة", "KHALED": "خالد",
     "RACHID": "رشيد", "MUSTAPHA": "مصطفى", "YOUSSEF": "يوسف", "BRAHIM": "براهيم", "ZAKIA": "زكية",
     "AICHA": "عائشة", "HASSNA": "حسنة", "FARIDA": "فريدة", "MALEK": "مالك", "NASSIM": "نسيم",
@@ -908,8 +938,9 @@ def area_text(m2):
     return area_ha_ar(m2)
 
 def area_ha_ar(m2):
-    m2 = float(m2 or 0)
-    ha = int(m2 // 10000); a = int((m2 % 10000) // 100); ca = int(round(m2 - ha * 10000 - a * 100))
+    total_ca = int(round(max(0.0, float(m2 or 0))))
+    ha, rem = divmod(total_ca, 10000)
+    a, ca = divmod(rem, 100)
     return f"{ha:02d} هكتار {a:02d} آر {ca:02d} سآر"
 
 def guess_kind(ilot, parcelles):
@@ -936,7 +967,7 @@ def legal_sentence(co, sec, grp, data, commune_ar):
     raw_names = " ".join(str(o.get("nom") or o.get("nom_ar") or o.get("nom_fr") or "") for o in owners)
     raw_names += " " + " ".join(names)
     rn = _norm_name(raw_names)
-    if ("املاك خاصه" in rn) or ("املاك خاصة" in rn) or ("domaine prive" in rn and "etat" in rn) or ("propiete privee de l etat" in rn):
+    if ("املاك خاصه" in rn) or ("املاك خاصة" in rn) or ("domaine prive" in rn and "etat" in rn) or ("propriete privee de l etat" in rn) or ("propriete privee de letat" in rn):
         return base + " و هي مدونة لدى مصالح مسح الأراضي ضمن الأملاك الخاصة للدولة."
     if not names or any(n.strip().lower() in ("inconnu", "غير معروف", "انكون") for n in names):
         if droit: return base + f" و هي مدونة لدى مصالح مسح الأراضي ضمن الأملاك الغير مطالب بها ({droit})."

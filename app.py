@@ -55,7 +55,10 @@ def detect_unit_k(raw_dwg, sat_path, co, info=None):
         sc, k, geo = locate.detect_units(info, sat_path, co)
         if not sc or sc < 0.42:
             k = 1.0
-        c[key] = {"k": k, "score": sc}
+        geo_min = None
+        if isinstance(geo, dict) and geo.get("ok"):
+            geo_min = {gk: geo.get(gk) for gk in ("ok", "lat", "lon", "score", "se", "il", "source", "from")}
+        c[key] = {"k": k, "score": sc, "geo": geo_min}
         try:
             os.makedirs(os.path.join(APP_DIR, "data"), exist_ok=True)
             json.dump(c, open(os.path.join(APP_DIR, "data", "unit_cache.json"), "w", encoding="utf-8"), ensure_ascii=False)
@@ -91,13 +94,13 @@ def pick_sat_image(folder, info):
 
 
 def fmt_area(v):
-    """Round parcel area to nearest whole number and show two decimals: 155.6 -> 156.00."""
+    """Format parcel area with two decimal places while preserving measured precision."""
     try:
         s = str(v).strip().replace(",", ".")
         x = float(s)
         if not math.isfinite(x):
             return s
-        return f"{int(math.floor(x + 0.5)):.2f}"
+        return f"{x:.2f}"
     except Exception:
         return v
 
@@ -329,7 +332,9 @@ def build_receive_par(F):
     doc_adj = "الصادر" if "جواز" in id_type else "الصادرة"
     place = str(F.get("id_place") or "").strip()
     place_txt = (" عن " + ("بلدية " + place if ("بلدية" not in place and "دائرة" not in place and "مديرية" not in place and "مصلحة" not in place and "وزارة" not in place) else place)) if place else ""
-    return (f"عام ألفين و {core.year_words(F.get('year','2026'))} {when}تقدم {'ت' if female else ''} إلى مكتبنا {hon} {F.get('demandeur','')} "
+    _yr = re.sub(r"\D", "", str(F.get("year") or ""))[:4] or "2026"
+    _verb = "تقدمت" if female else "تقدم"
+    return (f"عام ألفين و {core.year_words(_yr)} {when}{_verb} إلى مكتبنا {hon} {F.get('demandeur','')} "
             f"{m} بتاريخ {ar_date(F.get('birth_date',''))} بـ{F.get('birth_place','')}، {h} ل{id_type} رقم "
             f"{F.get('id_number','')} {doc_adj} بتاريخ {ar_date(F.get('id_date',''))}{place_txt} "
             f"و كلفنا بإعداد تقرير خبرة للعقار المبين أسفله.")
@@ -456,7 +461,7 @@ def id_image_candidates(folder):
         low = fn.lower()
         if not low.endswith((".jpg", ".jpeg", ".png", ".pdf")):
             continue
-        if low in ("g.jpg", "gg.jpg", "pv_site.png") or low.startswith("pv_") or "google" in low or "sat" in low:
+        if low in ("g.jpg", "gg.jpg", "g.jpeg", "gg.jpeg", "g.png", "gg.png", "pv_site.png") or low.startswith("pv_") or "google" in low or "sat" in low:
             continue
         is_kw = any(k in low for k in _ID_DOC_KW)
         if any(k in low for k in _ID_DROP_KW) and not is_kw:
@@ -1019,7 +1024,11 @@ def build_contract_legal(demandeur, hon, c):
     s = f"العقار ملك {title} {name} بموجب {typ_phrase} محرر من طرف المكتب العمومي للتوثيق"
     nt = (c.get("notary") or "").strip()
     if nt:
-        fem = any(w.endswith("ة") for w in nt.split())
+        raw_nt = str(c.get("notary") or "")
+        tokens = nt.split()
+        _fem_names = {"فاطمة", "زكية", "عائشة", "خديجة", "نورة", "نادية", "سميرة", "أميرة", "كريمة", "حليمة", "ثورية", "مريم", "زينب", "سعاد", "حسنة", "فريدة", "أمل", "إيمان", "سارة", "ليندة", "نسيمة", "يمينة", "صليحة", "وهيبة", "نبيلة", "لطيفة", "رقية", "جميلة", "حورية", "آسية", "سناء", "وسيلة", "مليكة", "صورية"}
+        fem = ("الأستاذة" in raw_nt or "للأستاذة" in raw_nt or "السيدة" in raw_nt
+               or (bool(tokens) and (tokens[-1] in _fem_names or (len(tokens) >= 2 and tokens[0] in _fem_names))))
         s += (" للأستاذة " if fem else " للأستاذ ") + nt
     if c.get("date_text"):
         s += " بتاريخ " + c["date_text"]
@@ -1207,7 +1216,7 @@ class Handler(BaseHTTPRequestHandler):
                        "legal": core.legal_sentence(co, sec, grp, md, c["display_ar"]) if md else "",
                        "area_ha": core.area_text(((md.get("ilot") or {}).get("surf_cad") or 0)) if md else "",
                        "kind": core.guess_kind((md or {}).get("ilot"), (md or {}).get("parcelles")) if md else "قطعة أرض",
-                       "templates": core.get_templates(co, "سكن") if False else None}
+                       "templates": core.get_templates(co, "سكن")}
                 return self._json(out)
             if path == "/api/input":
                 _co_hint = qs.get("co", [""])[0] or None
@@ -1452,9 +1461,13 @@ class Handler(BaseHTTPRequestHandler):
             tpl = core.get_templates(co, alt_typ).get("docx")
         else:
             tpl = core.get_templates(co, typ).get("docx")
+        template_warning = None
         if not tpl:
             # fallback: any category template from this commune / archive root
             tpl = core._latest_docx_in_category(co, "سكن") or core._latest_docx_in_category(co, "قطعة أرض")
+            if tpl:
+                template_warning = f"لم يوجد قالب للصنف «{typ}» في أرشيف البلدية؛ تم استعمال قالب بديل: {os.path.basename(tpl)}"
+                app_log("template fallback: " + template_warning)
         out_docx = None
         if tpl:
             F2 = dict(F)
@@ -1464,9 +1477,10 @@ class Handler(BaseHTTPRequestHandler):
                 _ar = core.latin_to_arabic(_dn)
                 if _ar and not re.search(r"[A-Za-z]", _ar):
                     F2["demandeur"] = _ar
-            F2["commune"] = F.get("commune") or comm["display_ar"]
-            F2["daira"] = F.get("daira") or comm.get("daira_ar", "")
-            F2["wilaya"] = F.get("wilaya") or comm.get("wilaya_ar", "") or "سطيف"
+            _clean_ar = lambda s: re.sub(r"\s+", " ", str(s or "").replace("ـ", "")).strip()
+            F2["commune"] = _clean_ar(F.get("commune") or comm["display_ar"])
+            F2["daira"] = _clean_ar(F.get("daira") or comm.get("daira_ar", ""))
+            F2["wilaya"] = _clean_ar(F.get("wilaya") or comm.get("wilaya_ar", "") or "سطيف")
             # house split over 2+ ownership groups: one bullet per group + split areas + 2 legal lines
             try:
                 if isinstance(F2.get("groups"), list) and len(F2["groups"]) >= 2:
@@ -1500,7 +1514,12 @@ class Handler(BaseHTTPRequestHandler):
             if contract_info and contract_info.get("contract_type"):
                 cl = build_contract_legal(F2.get("demandeur", ""), F2.get("hon", ""), contract_info)
                 if cl:
-                    F2["legal"] = pad_refs_text(cl)
+                    cl_p = pad_refs_text(cl)
+                    if F2.get("multi_group") and (F2.get("legal") or "").strip():
+                        if cl_p not in F2["legal"]:
+                            F2["legal"] = F2["legal"].strip() + "\n" + cl_p
+                    else:
+                        F2["legal"] = cl_p
                     F2["_contract_source"] = contract_info.get("source", "")
             elif isinstance(F2.get("legal"), str):
                 F2["legal"] = "\n".join(pad_refs_text(x) for x in F2["legal"].splitlines() if x.strip())
@@ -1659,6 +1678,7 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 except Exception as ex:
                     plan_err = str(ex); out_plan = None
+                    app_log("plan error (attempt " + str(_pa + 1) + "): " + repr(ex))
                     # AutoCAD COM busy / call rejected: close the half-written output, wait, retry
                     if ("-2147418111" in str(ex) or "rejet" in str(ex).lower() or "rejected" in str(ex).lower()) and _pa < 2:
                         try:
@@ -1675,10 +1695,10 @@ class Handler(BaseHTTPRequestHandler):
                         time.sleep(2.5)
                         continue
                     break
-                app_log("plan error: " + repr(ex))
         app_log("generate DONE " + str(dossier) + " docx=" + str(bool(out_docx)) + " plan=" + str(bool(out_plan)))
         return {"ok": True, "dossier": dossier, "docx": out_docx, "plan": out_plan, "plan_error": plan_err,
-                "template": tpl, "copied": copied, "contract": contract_info if 'contract_info' in locals() else None,
+                "template": tpl, "template_warning": template_warning,
+                "copied": copied, "contract": contract_info if 'contract_info' in locals() else None,
                 "legal": (F2.get("legal") if 'F2' in locals() else F.get("legal", "")),
                 "boundaries": (F2.get("boundaries") if 'F2' in locals() else F.get("boundaries", {})),
                 "old_lookup": old_lookup_info if 'old_lookup_info' in locals() else None}

@@ -218,7 +218,8 @@ def locate(info, g_path, co):
             return None
         try:
             st = os.stat(g_path)
-            key_src = f"geov5|{os.path.basename(g_path)}|{st.st_size}|{tuple(round(v, 2) for v in rbb)}|{tuple(info.get('site_pts', [[0, 0]])[0])}|{co}"
+            sp_first = tuple(round(float(x), 2) for x in (info.get("site_pts") or [[0, 0]])[0])
+            key_src = f"geov6|{os.path.basename(g_path)}|{st.st_size}|{int(st.st_mtime)}|{tuple(round(float(v), 2) for v in rbb)}|{sp_first}|{co}"
         except Exception:
             key_src = f"{g_path}|{co}"
         key = hashlib.sha1(key_src.encode()).hexdigest()[:16]
@@ -240,7 +241,7 @@ def locate(info, g_path, co):
             bb = _kml_centroid_bbox([urban])
             if bb:
                 attempts.append((_bbox_margin(bb, 0.006), 16))   # ~600 m margin
-        if not attempts or True:
+        if not attempts:
             bb = _kml_centroid_bbox([cfg] if cfg else files)
             if bb:
                 attempts.append((_bbox_margin(bb, 0.004), 14))
@@ -273,6 +274,7 @@ def locate(info, g_path, co):
         rw_raw = max(rx1 - rx0, 1e-6); rh_raw = max(ry1 - ry0, 1e-6)
         img_sx = img_sy = 1.0
         lat_c = lon_c = None
+        r = best
         try:
             latc0, lonc0 = _num2deg((r["tx0"] * 256 + r["xx"] + r["tw"] / 2.0) / 256.0,
                                     (r["ty0"] * 256 + r["yy"] + r["th"] / 2.0) / 256.0, r["z"])
@@ -345,13 +347,10 @@ def locate(info, g_path, co):
                 except Exception:
                     r18 = None
                 if r18 and r18["score"] >= 0.50:
-                    cur_best = (r18["score"], img_sx, img_sy,
-                                _num2deg((r18["tx0"] * 256 + r18["xx"] + r18["tw"] / 2.0) / 256.0,
+                    lc18, ln18 = _num2deg((r18["tx0"] * 256 + r18["xx"] + r18["tw"] / 2.0) / 256.0,
                                          (r18["ty0"] * 256 + r18["yy"] + r18["th"] / 2.0) / 256.0,
-                                         r18["z"])[0],
-                                _num2deg((r18["tx0"] * 256 + r18["xx"] + r18["tw"] / 2.0) / 256.0,
-                                         (r18["ty0"] * 256 + r18["yy"] + r18["th"] / 2.0) / 256.0,
-                                         r18["z"])[1], r18)
+                                         r18["z"])
+                    cur_best = (r18["score"], img_sx, img_sy, lc18, ln18, r18)
                 r = cur_best[5] or rbest
                 z, mpp, tw, th = r["z"], r["mpp"], r["tw"], r["th"]
                 lat_c, lon_c = cur_best[3], cur_best[4]
@@ -370,7 +369,10 @@ def locate(info, g_path, co):
             pcy = sum(p[1] for p in site_pts) / len(site_pts)
         else:
             sg = info.get("site_green_bb") or info.get("green_bb")
-            pcx = (sg[0] + sg[2]) / 2.0; pcy = (sg[1] + sg[3]) / 2.0
+            if sg:
+                pcx = (sg[0] + sg[2]) / 2.0; pcy = (sg[1] + sg[3]) / 2.0
+            else:
+                pcx, pcy = ax_raw, ay_raw
         # raw coordinates are levante metres -> metric conversion from the matched image centre
         kx = 111320.0 * math.cos(math.radians(lat_c))
         lat = lat_c + (pcy - ay_raw) / 111320.0
@@ -537,13 +539,15 @@ def fetch_hi_res(info, geo, out_path, zoom=20, factor=3.5):
         return None
 
 
-def raw_to_lonlat(geo, rx, ry):
+def raw_to_lonlat(geo, rx, ry, anchor_offset=None):
     """Map a raw levant point (metres) to (lon, lat) using the geolocation transform."""
     t = (geo or {}).get("transform")
     if not t:
         return None
     if "center_lat" in t and "center_lon" in t:
         ax, ay = (t.get("anchor_raw") or [0.0, 0.0])
+        if anchor_offset:
+            ax += float(anchor_offset[0]); ay += float(anchor_offset[1])
         kx = 111320.0 * math.cos(math.radians(float(t["center_lat"])))
         lon = float(t["center_lon"]) + (float(rx) - ax) / kx
         lat = float(t["center_lat"]) + (float(ry) - ay) / 111320.0

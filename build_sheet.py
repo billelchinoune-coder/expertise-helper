@@ -50,6 +50,7 @@ def main():
                     to_del.append(e)
                 continue
             x0, y0, x1, y1 = bb
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             # delete everything outside the sheet
             if x1 < OUTER[0] - 2 or x0 > OUTER[2] + 2 or y1 < OUTER[1] - 2 or y0 > OUTER[3] + 2:
                 to_del.append(e); continue
@@ -76,7 +77,6 @@ def main():
                     if not is_border:
                         to_del.append(e); continue
             # clear the "موقع العقار" inset box content (old markers etc.) but keep the image box border
-            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             if INSET[0] - 6 <= cx <= INSET[2] + 6 and INSET[1] - 6 <= cy <= INSET[3] + 6:
                 if on in ("AcDbPolyline", "AcDbCircle", "AcDbHatch", "AcDbBlockReference", "CvDbPLPoint"):
                     to_del.append(e); continue
@@ -94,4 +94,10 @@ def main():
     doc.Close(False)
 
 if __name__ == "__main__":
+    import sys
+    if "--force-legacy-4843" not in sys.argv:
+        raise SystemExit(
+            "تحذير: إحداثيات build_sheet.py مأخوذة من نموذج قديم (4843) ولا تطابق cadplan.py (نموذج 6703). "
+            "أوقف التنفيذ لحماية templates/sheet_base.dwg. إن كنت متأكداً مرّر --force-legacy-4843."
+        )
     main()
