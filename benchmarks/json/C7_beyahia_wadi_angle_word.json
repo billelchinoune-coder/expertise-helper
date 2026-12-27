@@ -1,0 +1,1085 @@
+{
+ "path": "C:/Users/Bill/Desktop/_expertise_app/benchmarks\\models\\C7_beyahia_wadi_angle\\report.docx",
+ "paragraphs": [
+  {
+   "text": "المرجع: 6710 / 2026.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "المرجع:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " 6710 / 2026.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "الولاية: سطيف.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "الولاية:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " سطيف.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "الدائرة: عين ولمان.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "الدائرة:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " عين ولمان.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "البلدية: عين ولمان.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "البلدية:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " عين ولمان.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "الطالب: بن يحي نور الدين.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "الطالب:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " بن يحي نور الدين.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "التقريــــــر",
+   "style": "Normal",
+   "alignment": "CENTER (1)",
+   "runs": [
+    {
+     "text": "التقريــــــر",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 28.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "تمهيد: ",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "تمهيد",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ": ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 24.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "نحن بن جدية يونس، مهـنـدس خبير عقاري، مسجل بلائحة هيئة المهندسين الخبراء العقاريين تحت رقم 562  الكائن مكتبنا بـ حي 20 مسكن اجتماعي تساهمي، عين ولمان، ولاية سطيف.",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "نحن ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "بن جدية يونس،",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " مهـنـدس خبير عقاري، مسجل بلائحة هيئة المهندسين الخبراء العقاريين",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " تحت رقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "562 ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " الكائن",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " مكتبنا بـ ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "حي 20 مسكن اجتماعي تساهمي",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، عين ولمان، ولاية سطيف.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "استلام الملف:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "استلام الملف",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "عام ألفين و ستة و عشرين و في الثاني عشر من شهر ديسمبر، تقدم  إلى مكتبنا السيد بن يحي نور الدين المولود بتاريخ 11 سبتمبر 1988 بـعين ولمان، الحامل لبطاقة التعريف الوطنية رقم 103089801 الصادرة بتاريخ 28 جانفي 2017 عن بلدية عين ولمان-سطيف و كلفنا بإعداد تقرير خبرة للعقار المبين أسفله.",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "عام ألفين ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و ستة",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و عشرين",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و في",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " الثاني عشر من شهر ديسمبر، ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "تقدم  إلى",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " مكتبنا السيد بن يحي نور الدين المولود بتاريخ 11 سبتمبر 1988 بـعين ولمان، الحامل لبطاقة التعريف الوطنية رقم 103089801 الصادرة بتاريخ 28 جانفي 2017 عن بلدية عين ولمان-سطيف ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و كلفنا",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " بإعداد تقرير خبرة للعقار المبين أسفله.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "المعاينة الميدانية:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "المعاينة الميدانية",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "في الثاني عشر من شهر ديسمبر، انتقلنا رفقة الطالب إلى العقار المعني المتواجد ببلدية و دائرة عين ولمان، ولاية سطيف و قمنا بعملية الرفع الطبوغرافي.",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "في الثاني عشر من شهر ديسمبر، انتقلنا رفقة الطالب إلى العقار المعني المتواجد ببلدية ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و دائرة",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " عين ولمان، ولاية سطيف ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و قمنا",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " بعملية الرفع الطبوغرافي.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "التعيين:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "التعيين",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "يتمثل العقار في قطعة أرض، تقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحتها حسب الرفع الطبوغرافي 300.00 م2 و المشار إليها باللون الأخضر على المخطط المرفق، تابعة لقطعة أكبر تحمل مجموعة ملكية رقم 06، قسم 29 على مخطط المسح العام مساحتها الإجمالية 32 هكتار 38 آر 75 سآر.",
+   "style": "Normal",
+   "alignment": "JUSTIFY_LOW (8)",
+   "runs": [
+    {
+     "text": "يتمثل العقار في قطعة أرض، تقع ببلدية ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و دائرة",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " عين ولمان، ولاية سطيف، مساحتها حسب الرفع الطبوغرافي ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "300.00 م2",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و المشار",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " إليها باللون الأخضر على المخطط المرفق، تابعة لقطعة أكبر تحمل مجموعة ملكية رقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "06",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، قسم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "29",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " على مخطط المسح العام مساحتها الإجمالية ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "32 هكتار",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "38 آر",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "75 ",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "سآر",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ".",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "الموقع و الحدود:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "الموقع ",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": "و الحدود",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "يتواجد العقار ببلدية و دائرة عين ولمان، ولاية سطيف و هو محدد كالآتي:",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "يتواجد العقار ببلدية ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و دائرة",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " عين ولمان، ولاية سطيف ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و هو",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " محدد كالآتي:",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الشمال: واد.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من الشمال:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "واد.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الجنوب: طريق.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من الجنوب:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "طريق.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الشرق: مسكن مجاور.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من الشرق:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "مسكن مجاور.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الغرب: مسكن مجاور.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من الغرب:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "مسكن مجاور.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "الطبيعة القانونية:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "الطبيعة القانونية:",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "العقار ملك السيد بن يحي نور الدين بموجب عقد وعد بالبيع محرر من طرف المكتب العمومي للتوثيق للأستاذة قبال ثورية بتاريخ 02 ديسمبر 2026، رقم 4108/2026.",
+   "style": "Normal",
+   "alignment": "JUSTIFY_LOW (8)",
+   "runs": [
+    {
+     "text": "العقار ملك ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "السيد بن يحي نور الدين",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " بموجب عقد وعد بالبيع محرر من طرف المكتب العمومي للتوثيق للأستاذة قبال ثورية بتاريخ 02 ديسمبر 2026، رقم 4108/2026.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "اعتبارا أن مهمة إعداد الخبرة قد تمت، قمنا بتحرير هذا التقرير و ألحقنا به مخطط توضيحي لاستعماله في إطار ما يسمح به القانون.\t\t",
+   "style": "Normal",
+   "alignment": "JUSTIFY_LOW (8)",
+   "runs": [
+    {
+     "text": "اعتبارا",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " أن مهمة إعداد ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "الخبرة ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "قد تمت، قمنا بتحرير هذا التقرير ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ألحقنا",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " به مخطط توضيحي لاستعماله في إطار ما يسمح به القانون.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "\t",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 13.0,
+     "name": "Arial",
+     "color": "333333"
+    },
+    {
+     "text": "\t",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 13.0,
+     "name": "Arial",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "حرر بتاريخ: 20 ديسمبر 2026",
+   "style": "Normal",
+   "alignment": "RIGHT (2)",
+   "runs": [
+    {
+     "text": "حرر بتاريخ: 20 ديسمبر 2026",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 14.0,
+     "name": "Arial",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "   المهندس الخبير العقاري",
+   "style": "Normal",
+   "alignment": "RIGHT (2)",
+   "runs": [
+    {
+     "text": "   المهندس الخبير العقاري",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 18.0,
+     "name": "Arial",
+     "color": "333333"
+    }
+   ]
+  }
+ ],
+ "tables": [],
+ "sections": [
+  {
+   "width_mm": 210.0,
+   "height_mm": 297.0,
+   "orientation": "PORTRAIT (0)",
+   "margins_mm": [
+    20.0,
+    25.0,
+    20.0,
+    20.0
+   ]
+  }
+ ],
+ "headers": [],
+ "footers": [],
+ "inline_shapes": 0,
+ "detected": {
+  "has_docs_heading": false,
+  "boundary_lines": [
+   "من الشمال: واد.",
+   "من الجنوب: طريق.",
+   "من الشرق: مسكن مجاور.",
+   "من الغرب: مسكن مجاور."
+  ],
+  "legal_lines": [
+   "الطبيعة القانونية:"
+  ],
+  "designation": "يتمثل العقار في قطعة أرض، تقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحتها حسب الرفع الطبوغرافي 300.00 م2 و المشار إليها باللون الأخضر على المخطط المرفق، تابعة لقطعة أكبر تحمل مجموعة ملكية رقم 06، قسم 29 على مخطط المسح العام مساحتها الإجمالية 32 هكتار 38 آر 75 سآر.",
+  "old_marks": [],
+  "group_bullets": []
+ }
+}

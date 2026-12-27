@@ -1,0 +1,1166 @@
+{
+ "id": "C6_hechaichi_diagonal",
+ "source_dwg": "D:/arch/AIN OULMENE/سكن/5580-HECHAICHI MOURAD/Dessin1.dwg",
+ "source_docx": "D:/arch/AIN OULMENE/سكن/5580-HECHAICHI MOURAD/expertise FOUHAN.docx",
+ "plan_path": "models/C6_hechaichi_diagonal/plan.dwg",
+ "report_path": "models/C6_hechaichi_diagonal/report.docx",
+ "export_png": "exports/C6_hechaichi_diagonal.png",
+ "export_pdf": "exports/C6_hechaichi_diagonal.pdf",
+ "category": "سكن",
+ "description": "عقار مائل/قطري NW/NE/SE/SW",
+ "sheet_window": [
+  1187.998,
+  1576.487,
+  1577.998,
+  1853.487
+ ],
+ "traits": {
+  "multi_group": false,
+  "group_count": 1,
+  "has_red_survey": false,
+  "has_old_number_columns": false,
+  "has_blue_old_fraction": false,
+  "diagonal_boundaries": true,
+  "wadi": false,
+  "paved_or_national_road": false,
+  "in_progress_angle": false,
+  "rural": false,
+  "old_numbered": false,
+  "old_unnumbered": false,
+  "old_matching": false,
+  "no_red_survey": true,
+  "has_red_polylines": true,
+  "hatch_angle": false
+ },
+ "sheet": {
+  "entity_count": 162,
+  "layers": [
+   {
+    "name": "0",
+    "color": 7,
+    "linetype": "Continuous",
+    "lineweight": -3,
+    "on": true
+   },
+   {
+    "name": "TOPOJIS",
+    "color": 7,
+    "linetype": "Continuous",
+    "lineweight": -3,
+    "on": false
+   },
+   {
+    "name": "C Assainissement",
+    "color": 162,
+    "linetype": "Continuous",
+    "lineweight": 40,
+    "on": true
+   }
+  ],
+  "line_widths": {
+   "1.0": 4,
+   "0.0": 55,
+   "0.5": 4,
+   "0.8": 1
+  },
+  "red_polylines": {
+   "count": 1,
+   "widths": {
+    "0.5": 1
+   },
+   "samples": [
+    {
+     "area": 129.666,
+     "width": 0.5,
+     "bb": {
+      "min": [
+       1529.588,
+       1675.944
+      ],
+      "max": [
+       1535.906,
+       1713.06
+      ]
+     }
+    }
+   ]
+  },
+  "green_parcels": [
+   {
+    "area": 899.2283,
+    "constwidth": 0.8,
+    "color": 3,
+    "bb": {
+     "min": [
+      1310.769,
+      1704.574
+     ],
+     "max": [
+      1356.166,
+      1750.913
+     ]
+    }
+   },
+   {
+    "area": 20.2326,
+    "constwidth": 1.0,
+    "color": 3,
+    "bb": {
+     "min": [
+      1527.138,
+      1670.042
+     ],
+     "max": [
+      1533.948,
+      1676.993
+     ]
+    }
+   }
+  ],
+  "text_styles": {
+   "H4.5|C256|R0.0|A1": 10,
+   "H5.0|C256|R0.0|A1": 2,
+   "H3.0|C256|R0.0|A1": 10,
+   "H3.5|C7|R0.0|A2": 1,
+   "H7.0|C2|R0.0|A8": 1,
+   "H2.5|C0|R0.0|A9": 2,
+   "H3.5|C1|R0.0|A1": 1,
+   "H3.0|C3|R0.0|A1": 7,
+   "H1.5|C256|R0.0|A1": 1,
+   "H2.0|C7|R0.0|A2": 5,
+   "H1.5|C7|R0.0|A2": 2,
+   "H4.0|C256|R0.0|A3": 1,
+   "H3.0|C3|R5.5932|A1": 1,
+   "H3.0|C3|R5.4802|A1": 1,
+   "H3.0|C3|R0.8089|A1": 1,
+   "H3.0|C3|R5.5476|A1": 1
+  },
+  "text_heights": [
+   1.5,
+   2.0,
+   2.5,
+   3.0,
+   3.5,
+   4.0,
+   4.5,
+   5.0,
+   7.0
+  ],
+  "text_colors": [
+   "0",
+   "1",
+   "2",
+   "256",
+   "3",
+   "7"
+  ],
+  "hatch_styles": {
+   "ANSI31|scale=0.5|color=251": 3
+  },
+  "hatches": [
+   {
+    "i": 305,
+    "type": "AcDbHatch",
+    "layer": "0",
+    "color": 251,
+    "bb": {
+     "min": [
+      1252.949,
+      1649.037
+     ],
+     "max": [
+      1368.45,
+      1766.73
+     ]
+    },
+    "pattern": "ANSI31",
+    "pattern_scale": 0.5,
+    "angle": 5.8119,
+    "solid": null,
+    "area": 4706.33
+   },
+   {
+    "i": 311,
+    "type": "AcDbHatch",
+    "layer": "0",
+    "color": 251,
+    "bb": {
+     "min": [
+      1364.909,
+      1711.009
+     ],
+     "max": [
+      1424.145,
+      1824.282
+     ]
+    },
+    "pattern": "ANSI31",
+    "pattern_scale": 0.5,
+    "angle": 5.8119,
+    "solid": null,
+    "area": 1781.9218
+   },
+   {
+    "i": 365,
+    "type": "AcDbHatch",
+    "layer": "0",
+    "color": 251,
+    "bb": {
+     "min": [
+      1323.491,
+      1647.737
+     ],
+     "max": [
+      1421.18,
+      1721.68
+     ]
+    },
+    "pattern": "ANSI31",
+    "pattern_scale": 0.5,
+    "angle": 5.8119,
+    "solid": null,
+    "area": 1098.9972
+   }
+  ],
+  "rasters": [
+   {
+    "file": "\\\\pc-pc\\TERRAIN\\2025\\07-JUILIA\\20-HECHAICHI MOURAD\\ggg.jpg",
+    "bb": {
+     "min": [
+      1477.998,
+      1625.402
+     ],
+     "max": [
+      1577.998,
+      1709.576
+     ]
+    },
+    "size": null
+   }
+  ],
+  "cartouche": {
+   "المرجع": {
+    "label": "المرجع:",
+    "label_pos": [
+     1555.76,
+     1823.61
+    ],
+    "value": "2025 /5580",
+    "value_pos": [
+     1521.56,
+     1823.15
+    ],
+    "distance_mm": 34.2
+   },
+   "الولاية": {
+    "label": "الولاية:",
+    "label_pos": [
+     1554.67,
+     1805.76
+    ],
+    "value": "سطيف",
+    "value_pos": [
+     1534.45,
+     1805.76
+    ],
+    "distance_mm": 20.22
+   },
+   "الدائرة": {
+    "label": "الدائرة:",
+    "label_pos": [
+     1555.75,
+     1785.73
+    ],
+    "value": "عين ولمان",
+    "value_pos": [
+     1526.49,
+     1785.63
+    ],
+    "distance_mm": 29.26
+   },
+   "البلدية": {
+    "label": "البلدية:",
+    "label_pos": [
+     1552.2,
+     1767.12
+    ],
+    "value": "عين ولمان",
+    "value_pos": [
+     1523.28,
+     1767.21
+    ],
+    "distance_mm": 28.92
+   },
+   "الطالب": {
+    "label": "الطالب :",
+    "label_pos": [
+     1553.28,
+     1749.93
+    ],
+    "value": "حشايشي مراد",
+    "value_pos": [
+     1515.44,
+     1749.62
+    ],
+    "distance_mm": 37.85
+   },
+   "بتاريخ": {
+    "label": "بتاريخ:",
+    "label_pos": [
+     1558.93,
+     1582.9
+    ],
+    "value": "2025/07/20",
+    "value_pos": [
+     1532.66,
+     1582.58
+    ],
+    "distance_mm": 26.27
+   },
+   "السلم": {
+    "label": "السلم:1/500",
+    "label_pos": [
+     1224.99,
+     1580.69
+    ],
+    "value": "حدود الرفع الطبوغرافي",
+    "value_pos": [
+     1213.1,
+     1621.81
+    ],
+    "distance_mm": 42.8
+   }
+  },
+  "table_texts": [
+   {
+    "text": "المساحة",
+    "pos": [
+     1353.09,
+     1633.4
+    ],
+    "h": 3.0,
+    "color": 256,
+    "rot": 0.0,
+    "att": 1
+   },
+   {
+    "text": "اللون",
+    "pos": [
+     1332.2,
+     1633.56
+    ],
+    "h": 3.0,
+    "color": 256,
+    "rot": 0.0,
+    "att": 1
+   },
+   {
+    "text": "20",
+    "pos": [
+     1399.32,
+     1622.79
+    ],
+    "h": 3.0,
+    "color": 256,
+    "rot": 0.0,
+    "att": 1
+   },
+   {
+    "text": "29 جزء",
+    "pos": [
+     1376.6,
+     1622.73
+    ],
+    "h": 3.0,
+    "color": 3,
+    "rot": 0.0,
+    "att": 1
+   },
+   {
+    "text": "القسم",
+    "pos": [
+     1396.14,
+     1633.56
+    ],
+    "h": 3.0,
+    "color": 256,
+    "rot": 0.0,
+    "att": 1
+   },
+   {
+    "text": "2",
+    "pos": [
+     1349.6,
+     1633.15
+    ],
+    "h": 1.5,
+    "color": 256,
+    "rot": 0.0,
+    "att": 1
+   },
+   {
+    "text": "225.00",
+    "pos": [
+     1352.47,
+     1622.62
+    ],
+    "h": 3.0,
+    "color": 256,
+    "rot": 0.0,
+    "att": 1
+   },
+   {
+    "text": "القسم: 20",
+    "pos": [
+     1223.35,
+     1830.07
+    ],
+    "h": 4.0,
+    "color": 256,
+    "rot": 0.0,
+    "att": 3
+   },
+   {
+    "text": "562",
+    "pos": [
+     1364.4,
+     1586.63
+    ],
+    "h": 2.0,
+    "color": 7,
+    "rot": 0.0,
+    "att": 2
+   },
+   {
+    "text": "18",
+    "pos": [
+     1347.33,
+     1680.47
+    ],
+    "h": 3.0,
+    "color": 3,
+    "rot": 0.0,
+    "att": 1
+   }
+  ],
+  "legend": [
+   {
+    "text": "مطابقة الرفع الطبوغرافي على مخطط المسح العام لبلدية عين ولمان",
+    "pos": [
+     1232.9,
+     1844.3
+    ],
+    "layer": "0",
+    "color": 256,
+    "h": 5.0,
+    "rot": 0.0
+   },
+   {
+    "text": "حدود الرفع الطبوغرافي",
+    "pos": [
+     1213.1,
+     1621.81
+    ],
+    "layer": "0",
+    "color": 256,
+    "h": 3.0,
+    "rot": 0.0
+   }
+  ],
+  "context_terms": {
+   "طريق": 2
+  },
+  "texts": [
+   {
+    "plain": "المرجع:",
+    "raw": "{\\fArial|b0|i0|c178|p34;المرجع:}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1555.758,
+     1823.608,
+     0.0
+    ]
+   },
+   {
+    "plain": "الولاية:",
+    "raw": "{\\fArial|b0|i0|c178|p34;الولاية:}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1554.675,
+     1805.755,
+     0.0
+    ]
+   },
+   {
+    "plain": "الدائرة:",
+    "raw": "{\\fArial|b0|i0|c178|p34;الدائرة:}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1555.746,
+     1785.735,
+     0.0
+    ]
+   },
+   {
+    "plain": "البلدية:",
+    "raw": "{\\fArial|b0|i0|c178|p34;البلدية:}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1552.197,
+     1767.119,
+     0.0
+    ]
+   },
+   {
+    "plain": "2025 /5580",
+    "raw": "2025 /5580",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1521.561,
+     1823.153,
+     0.0
+    ]
+   },
+   {
+    "plain": "سطيف",
+    "raw": "{\\fArial|b0|i0|c178|p34;سطيف}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1534.454,
+     1805.755,
+     0.0
+    ]
+   },
+   {
+    "plain": "مطابقة الرفع الطبوغرافي على مخطط المسح العام لبلدية عين ولمان",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\L\\C0;مطابقة \\C3;الرفع الطبوغرافي\\C0; على \\C1;مخطط المسح العام\\C0; لبلدية عين ولمان}",
+    "height": 5.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1232.899,
+     1844.297,
+     0.0
+    ]
+   },
+   {
+    "plain": "بتاريخ:",
+    "raw": "{\\fArial|b0|i0|c178|p34;بتاريخ:}",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1558.928,
+     1582.896,
+     0.0
+    ]
+   },
+   {
+    "plain": "2025/07/20",
+    "raw": "\\pxi-3,l3,qj,t3;2025/{\\fArial|b0|i0|c178|p34;07}/{\\fArial|b0|i0|c178|p34;20}",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1532.661,
+     1582.583,
+     0.0
+    ]
+   },
+   {
+    "plain": "مسح و تحرير",
+    "raw": "{\\fArial|b0|i0|c178|p34;مسح و تحرير\\Pبن جدية يونس\\Pمهندس  خبير عقاري\\fArial|b0|i0|c0|p34; }",
+    "height": 3.5,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1552.572,
+     1616.938,
+     0.0
+    ]
+   },
+   {
+    "plain": "السلم:1/500",
+    "raw": "{\\fArial|b1|i0|c178|p34;\\L\\C0;السلم:1/500}",
+    "height": 7.0,
+    "color": 2,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 8,
+    "insertion": [
+     1224.986,
+     1580.69,
+     0.0
+    ]
+   },
+   {
+    "plain": "صورة ملتقطة عبر الاقمار الصناعية",
+    "raw": "{\\fArial|b0|i0|c178|p34;صورة ملتقطة عبر الاقمار الصناعية}",
+    "height": 2.5,
+    "color": 0,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 9,
+    "insertion": [
+     1567.798,
+     1621.402,
+     0.0
+    ]
+   },
+   {
+    "plain": "\"Google Earth\"",
+    "raw": "{\\fBook Antiqua|b0|i0|c0|p18;\"Google Earth\"}",
+    "height": 2.5,
+    "color": 0,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 9,
+    "insertion": [
+     1513.525,
+     1621.349,
+     0.0
+    ]
+   },
+   {
+    "plain": "موقع العقار",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\Lموقع العقار}",
+    "height": 3.5,
+    "color": 1,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1517.645,
+     1717.852,
+     0.0
+    ]
+   },
+   {
+    "plain": "المساحة",
+    "raw": "\\pi3.2856;{\\fArial|b0|i0|c178|p34;المساحة}",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1353.085,
+     1633.396,
+     0.0
+    ]
+   },
+   {
+    "plain": "مجموعةملكية",
+    "raw": "\\pi4.4525;{\\fArial|b0|i0|c178|p34;مجموعة\\fArial|b0|i0|c0|p34;\\P\\pi4.1456;\\fArial|b0|i0|c178|p34;ملكية }",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1373.217,
+     1636.229,
+     0.0
+    ]
+   },
+   {
+    "plain": "اللون",
+    "raw": "{\\fArial|b0|i0|c178|p34;اللون}",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1332.203,
+     1633.564,
+     0.0
+    ]
+   },
+   {
+    "plain": "20",
+    "raw": "\\pxi-0.664;20",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1399.321,
+     1622.786,
+     0.0
+    ]
+   },
+   {
+    "plain": "29 جزء",
+    "raw": "{\\fArial|b0|i0|c178|p34;29 جزء}",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1376.596,
+     1622.731,
+     0.0
+    ]
+   },
+   {
+    "plain": "القسم",
+    "raw": "{\\fArial|b0|i0|c178|p34;القسم}",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1396.136,
+     1633.564,
+     0.0
+    ]
+   },
+   {
+    "plain": "2",
+    "raw": "{\\fArial|b0|i0|c0|p34;2}",
+    "height": 1.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1349.596,
+     1633.155,
+     0.0
+    ]
+   },
+   {
+    "plain": "عين ولمان",
+    "raw": "{\\fArial|b0|i0|c178|p34;عين ولمان}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1526.486,
+     1785.627,
+     0.0
+    ]
+   },
+   {
+    "plain": "الطالب :",
+    "raw": "{\\fArial|b0|i0|c178|p34;الطالب :}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1553.283,
+     1749.931,
+     0.0
+    ]
+   },
+   {
+    "plain": "عين ولمان",
+    "raw": "{\\fArial|b0|i0|c178|p34;عين ولمان}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1523.281,
+     1767.209,
+     0.0
+    ]
+   },
+   {
+    "plain": "بن جدية يونس مهندس خبير عقاري",
+    "raw": "{\\fArial|b0|i0|c178|p34;بن جدية   يونس   مهندس   خبير   عقاري}",
+    "height": 2.0,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1392.543,
+     1588.423,
+     0.0
+    ]
+   },
+   {
+    "plain": "الأستاذ :",
+    "raw": "{\\fTimes New Roman|b0|i0|c178|p26;الأستاذ  :}",
+    "height": 2.0,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1421.716,
+     1588.067,
+     0.0
+    ]
+   },
+   {
+    "plain": "Maitre: BENDJEDIA Younes, Géomètre Expert Foncier",
+    "raw": "{\\fBook Antiqua|b0|i0|c0|p18;\\C256;Maitre: BENDJEDIA Younes, Géomètre Expert Foncier}",
+    "height": 1.5,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1328.9,
+     1587.845,
+     0.0
+    ]
+   },
+   {
+    "plain": "Membre de l'Ordre des Géomètres Experts Fonciers",
+    "raw": "{\\fBook Antiqua|b0|i0|c0|p18;\\C256;Membre de l'Ordre des Géomètres Experts Fonciers}",
+    "height": 1.5,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1329.761,
+     1584.225,
+     0.0
+    ]
+   },
+   {
+    "plain": "،",
+    "raw": "،",
+    "height": 2.0,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1394.631,
+     1588.382,
+     0.0
+    ]
+   },
+   {
+    "plain": "عضو هيئة المهندسين الخبراء العقاريين",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C256;عضو   هيئة   المهندسين   الخبراء  العقاريين }",
+    "height": 2.0,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1400.616,
+     1584.025,
+     0.0
+    ]
+   },
+   {
+    "plain": "225.00",
+    "raw": "\\pxi-2.1363;225.00",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1352.471,
+     1622.616,
+     0.0
+    ]
+   },
+   {
+    "plain": "( م)",
+    "raw": "{\\fArial|b0|i0|c0|p34;( \\fArial|b0|i0|c178|p34;م\\fArial|b0|i0|c0|p34;)}",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1348.647,
+     1633.396,
+     0.0
+    ]
+   },
+   {
+    "plain": "حشايشي مراد",
+    "raw": "{\\fArial|b0|i0|c178|p34;حشايشي مراد}",
+    "height": 4.5,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1515.436,
+     1749.616,
+     0.0
+    ]
+   },
+   {
+    "plain": "مخطط مرفق بالخبرة",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\Lمخطط مرفق بالخبرة}",
+    "height": 5.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1499.755,
+     1844.204,
+     0.0
+    ]
+   },
+   {
+    "plain": "حدود الرفع الطبوغرافي",
+    "raw": "{\\fArial|b0|i0|c178|p34;حدود الرفع الطبوغرافي}",
+    "height": 3.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1213.103,
+     1621.805,
+     0.0
+    ]
+   },
+   {
+    "plain": "القسم: 20",
+    "raw": "{\\fArial|b1|i0|c178|p34;القسم: 20}",
+    "height": 4.0,
+    "color": 256,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 3,
+    "insertion": [
+     1223.353,
+     1830.071,
+     0.0
+    ]
+   },
+   {
+    "plain": "562",
+    "raw": "{\\fBook Antiqua|b0|i0|c0|p18;562}",
+    "height": 2.0,
+    "color": 7,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 2,
+    "insertion": [
+     1364.398,
+     1586.635,
+     0.0
+    ]
+   },
+   {
+    "plain": "29 جزء",
+    "raw": "{\\fArial|b0|i0|c178|p34;29 جزء}",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1326.256,
+     1728.129,
+     0.0
+    ]
+   },
+   {
+    "plain": "18",
+    "raw": "\\pxqj;{\\C1;18 }",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1347.333,
+     1680.467,
+     0.0
+    ]
+   },
+   {
+    "plain": "مسكن",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;مسكن\\Pمجاور\\fArial|b0|i0|c0|p34; }",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1341.19,
+     1747.871,
+     0.0
+    ]
+   },
+   {
+    "plain": "مســـــــــاكن خـــــــاصة",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;مســـــــــاكن خـــــــاصة}",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 5.5932,
+    "attachment": 1,
+    "insertion": [
+     1383.245,
+     1755.396,
+     0.0
+    ]
+   },
+   {
+    "plain": "مسكن",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;مسكن\\Pمجاور\\fArial|b0|i0|c0|p34; }",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1314.127,
+     1716.174,
+     0.0
+    ]
+   },
+   {
+    "plain": "مســـــــــاكن خـــــــاصة",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;مســـــــــاكن خـــــــاصة}",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 5.4802,
+    "attachment": 1,
+    "insertion": [
+     1386.087,
+     1711.685,
+     0.0
+    ]
+   },
+   {
+    "plain": "مسكن",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;مسكن\\Pخاص\\fArial|b0|i0|c0|p34; }",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1334.728,
+     1662.205,
+     0.0
+    ]
+   },
+   {
+    "plain": "طريق",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;طريق}",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.8089,
+    "attachment": 1,
+    "insertion": [
+     1349.713,
+     1704.368,
+     0.0
+    ]
+   },
+   {
+    "plain": "طريق",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;طريق}",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 5.5476,
+    "attachment": 1,
+    "insertion": [
+     1367.651,
+     1749.904,
+     0.0
+    ]
+   },
+   {
+    "plain": "مسكن",
+    "raw": "{\\fArial|b0|i0|c178|p34;\\C0;مسكن\\Pخاص\\fArial|b0|i0|c0|p34; }",
+    "height": 3.0,
+    "color": 3,
+    "layer": "0",
+    "rotation": 0.0,
+    "attachment": 1,
+    "insertion": [
+     1298.838,
+     1690.557,
+     0.0
+    ]
+   }
+  ]
+ },
+ "word": {
+  "paragraph_count": 26,
+  "tables": 0,
+  "sections": [
+   {
+    "width_mm": 210.0,
+    "height_mm": 297.0,
+    "orientation": "PORTRAIT (0)",
+    "margins_mm": [
+     20.0,
+     25.0,
+     20.0,
+     20.0
+    ]
+   }
+  ],
+  "boundary_lines": [
+   "من الشمال الشرقي: مسكن مجاور.",
+   "من الشمال الغربي: فائض أرض.",
+   "من الجنوب الشرقي: طريق.",
+   "من الجنوب الغربي: مسكن مجاور."
+  ],
+  "legal_lines": [
+   "الطبيعة القانونية:"
+  ],
+  "designation": "يتمثل العقار في مسكن ، يقع ببلدية و دائرة عين ولمان، ولاية سطيف مساحته حسب الرفع الطبوغرافي                 225.00 م2والمشار إليه باللون الأخضر على المخطط المرفق، تابع لقطعة أكبر تحمل مجموعـــــــة ملكيـــــــة رقم 29 قسم 20 على مخطط المسح العام مساحتها الإجمالية 09 هكتار 12 آر 50 سآر.",
+  "old_marks": [],
+  "group_bullets": [
+   "مجموعة ملكية رقم 29 قسم 20، لبلدية عين ولمان، مساحتها الإجمالية 09 هكتار 12 آر 50 سآر، و هي مدونة لدى مصالح مسح الأراضي ضمن الأملاك الخاصة للدولة."
+  ],
+  "has_docs_heading": false
+ }
+}

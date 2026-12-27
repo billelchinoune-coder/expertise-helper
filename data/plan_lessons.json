@@ -1,12 +1,15 @@
 {
-  "_note": "Lessons learned by reading the office model dossiers (DWG texts + Word shape). Used by cadplan/report to draw new plans like the closest model. Rebuild/extend from the models folder when a new model appears.",
+  "_note": "Multi-case drawing book rebuilt from the real office models under D:\\arch (read-only copies in benchmarks/). cadplan.select_closest_model() picks the closest case for each new dossier; benchmarks/json/*_model.json hold the exact extracted styles.",
   "labels": {
     "housing": "مساكن خاصة",
     "adjacent_house": "مسكن مجاور",
     "road": "طريق",
     "walkway": "ممر",
     "street": "شارع",
-    "paved_road": "طريق معبد"
+    "paved_road": "طريق معبد",
+    "wadi": "واد",
+    "in_progress": "مسكن في طور الإنجاز",
+    "rural_path": "مسلك ريفي"
   },
   "styles": {
     "context_height": 3.0,
@@ -17,33 +20,2925 @@
     "green_parcel_width": 0.7,
     "survey_thin_width": 0.5,
     "survey_target_width": 0.5,
-    "plan_scale": "1/500"
+    "reference_block_width": 0.15,
+    "old_blue_width": 0.35,
+    "plan_scale": "1/500",
+    "building_hatch_pattern": "ANSI31",
+    "building_hatch_scale": 0.4,
+    "in_progress_hatch_pattern": "ANGLE",
+    "in_progress_hatch_scale": 0.4,
+    "hatch_color": 251
   },
   "rules": [
-    "Never draw cadastral survey lines thicker than 0.5; green parcel boundary is 0.7; only the parcel is coloured/thick, neighbours stay thin.",
-    "Never leave plan title fields blank or 00: refresh geolocation from the Google raster and auto-fill section/group/legal from the cadastral record before writing Word and DWG.",
-    "Boundary paragraphs map by their own side label, never by list order; every side must get its own text and stale template values must be overwritten.",
-    "Levant and survey plan always keep their true metric scale; only the Google picture may be rescaled (x/y separately) to agree with them.",
-    "Check the produced DWG before finishing: title block values, table rows, red survey extract inside the frame, site inset with parcel only, context labels placed near the parcel (not overlapping at map top)."
+    "Inside the map frame: survey / cadastral lines ConstantWidth 0.5, parcel outline (green or red) 0.7; big reference block CAD_PLAN_REF stays 0.15; never thicken neighbouring groups.",
+    "Never write «فائض من مجموعة ملكية…» or «من الشمال/الجنوب…» sentences on the AutoCAD plan; those belong to Word only.",
+    "Site inset «موقع العقار» contains the parcel outline only (green/red 0.7) + leader; no survey rings.",
+    "Levant and survey plan keep their true metric scale; only the Google picture may be rescaled (x/y separately).",
+    "Plan numbers and table numbers are padded to two digits (03, 06); areas rounded half-up floor(x+0.5):.2f.",
+    "Hatches are gray 251 (buildings ANSI31, in-progress building ANGLE); no cyan/yellow/magenta stray layers from the raw levant.",
+    "Red group numbers: one per group inside its share and distributed 3× around large single-group parcel in free white space; never on hatches/labels.",
+    "Legend mirrors reality: show «حدود مخطط المسح العام» only when red survey lines were actually drawn inside the frame."
+  ],
+  "selection": {
+    "scoring": {
+      "multi_group": 8,
+      "old_unnumbered": 9,
+      "old_numbered": 6,
+      "old_number_columns": 2,
+      "old_matching": 3,
+      "diagonal_boundaries": 9,
+      "wadi": 5,
+      "paved_or_national_road": 3,
+      "in_progress_angle": 5,
+      "rural": 4,
+      "has_red_survey": 2,
+      "clean_single": 2
+    },
+    "notes": "cadplan.select_closest_model(F, info) matches F['groups'], F['old_case'], F['old_num'], F['kind'], boundary keys and F['area'] against flags; ties prefer C1/C8 clean single models."
+  },
+  "red_line_rules": [
+    "locate.py always keeps the commune-wide fallback attempt and only breaks early at score >= 0.55.",
+    "app.fmt_area and ui.fmtArea round half-up floor(x+0.5):.2f (407.74 -> 408.00).",
+    "ui normalizeBoundaryMap uses NW/NE/SE/SW only when no cardinal key exists and >=3 diagonals exist; otherwise merges into N/S/E/W.",
+    "Never modify/recreate templates/sheet_base.dwg via build_sheet.py."
   ],
   "cases": [
     {
+      "case_id": "C1_koussa_single_no_red",
+      "dossier": "6765-KOUSSA SALEH",
+      "title": "عقار مفرد (كوسة صالح) — بدون حدود مسح حمراء داخل الإطار",
+      "category": "سكن",
+      "kind": "مسكن",
+      "section": "16",
+      "model_path": "benchmarks/models/C1_koussa_single_no_red/plan.dwg",
+      "report_path": "benchmarks/models/C1_koussa_single_no_red/report.docx",
+      "export_png": "benchmarks/exports/C1_koussa_single_no_red.png",
+      "model_json": "benchmarks/json/C1_koussa_single_no_red_model.json",
+      "flags": {
+        "multi_group": false,
+        "group_count": 1,
+        "has_red_survey": false,
+        "has_old_number_columns": true,
+        "has_blue_old_fraction": true,
+        "diagonal_boundaries": false,
+        "wadi": false,
+        "paved_or_national_road": false,
+        "in_progress_angle": false,
+        "rural": false,
+        "old_numbered": true,
+        "old_unnumbered": false,
+        "old_matching": false,
+        "no_red_survey": true,
+        "has_red_polylines": true,
+        "hatch_angle": true
+      },
+      "styles": {
+        "green_parcel_width": 0.7,
+        "red_polylines_widths": {
+          "0.7": 1
+        },
+        "red_polyline_count": 1,
+        "hatch_styles": {
+          "ANSI31|scale=0.4|color=251": 5,
+          "ANGLE|scale=0.4|color=251": 1
+        },
+        "text_heights": [
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          5.0,
+          7.0
+        ],
+        "text_colors": [
+          "0",
+          "1",
+          "2",
+          "256",
+          "3",
+          "5",
+          "7"
+        ],
+        "context_terms": {
+          "ممر": 1,
+          "مسكن خاص": 2
+        },
+        "text_style_counts": {
+          "H5.0|C256|R0.0|A1": 13,
+          "H3.0|C256|R0.0|A1": 9,
+          "H2.0|C7|R0.0|A2": 5,
+          "H3.0|C256|R0.0|A5": 4,
+          "H3.0|C1|R0.0|A5": 3,
+          "H1.5|C7|R0.0|A2": 2,
+          "H2.5|C256|R0.0|A1": 2,
+          "H2.5|C0|R0.0|A9": 2
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 39.54,
+          "الولاية": 22.79,
+          "الدائرة": 30.75,
+          "البلدية": 31.55,
+          "الطالب": 38.89,
+          "بتاريخ": 26.39,
+          "السلم": 41.22
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          2749.3,
+          1795.7,
+          3139.3,
+          2072.7
+        ],
+        "entity_count": 122,
+        "layers_used": [
+          "0"
+        ],
+        "line_widths": {
+          "0.5": 4,
+          "0.0": 48,
+          "1.0": 2,
+          "0.6": 1,
+          "0.7": 4,
+          "0.3": 1
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": "المرجع:",
+            "label_pos": [
+              3115.26,
+              2041.3
+            ],
+            "value": "2026 / 6765",
+            "value_pos": [
+              3075.72,
+              2041.3
+            ],
+            "distance_mm": 39.54
+          },
+          "الولاية": {
+            "label": "الولاية:",
+            "label_pos": [
+              3114.37,
+              2021.03
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              3091.58,
+              2021.16
+            ],
+            "distance_mm": 22.79
+          },
+          "الدائرة": {
+            "label": "الدائرة:",
+            "label_pos": [
+              3115.14,
+              2001.92
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              3084.39,
+              2001.74
+            ],
+            "distance_mm": 30.75
+          },
+          "البلدية": {
+            "label": "البلدية:",
+            "label_pos": [
+              3110.86,
+              1983.79
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              3079.32,
+              1983.57
+            ],
+            "distance_mm": 31.55
+          },
+          "الطالب": {
+            "label": ":الطالب",
+            "label_pos": [
+              3114.72,
+              1964.38
+            ],
+            "value": "كوسة صالح",
+            "value_pos": [
+              3075.84,
+              1963.98
+            ],
+            "distance_mm": 38.89
+          },
+          "بتاريخ": {
+            "label": "بتاريخ:",
+            "label_pos": [
+              3120.25,
+              1802.08
+            ],
+            "value": "2026/12/20",
+            "value_pos": [
+              3093.87,
+              1801.77
+            ],
+            "distance_mm": 26.39
+          },
+          "السلم": {
+            "label": "السلم: 1/750",
+            "label_pos": [
+              2788.6,
+              1799.7
+            ],
+            "value": "حدود الرفع الطبوغرافي",
+            "value_pos": [
+              2767.0,
+              1834.8
+            ],
+            "distance_mm": 41.22
+          }
+        },
+        "legend": [
+          {
+            "text": "عين لبلدية العام المسح مخطط على الطبوغرافي الرفع مطابقة",
+            "pos": [
+              2790.19,
+              2063.06
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 5.0,
+            "rot": 0.0
+          },
+          {
+            "text": "حدود الرفع الطبوغرافي",
+            "pos": [
+              2767.0,
+              1834.8
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 2.5,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "562",
+            "pos": [
+              2944.47,
+              1802.58
+            ],
+            "h": 2.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          },
+          {
+            "text": "المساحة",
+            "pos": [
+              2927.86,
+              1842.93
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "اللون",
+            "pos": [
+              2884.53,
+              1842.87
+            ],
+            "h": 2.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "مجموعة الملكية",
+            "pos": [
+              2947.25,
+              1845.83
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "50 جزء",
+            "pos": [
+              2947.21,
+              1831.43
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم",
+            "pos": [
+              2965.58,
+              1843.35
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "16",
+            "pos": [
+              2968.47,
+              1830.89
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "2",
+            "pos": [
+              2924.37,
+              1842.69
+            ],
+            "h": 1.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "الرقمالقديم",
+            "pos": [
+              2988.82,
+              1841.58
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 5
+          },
+          {
+            "text": "التحقيقالجزئي",
+            "pos": [
+              3011.82,
+              1841.58
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 5
+          },
+          {
+            "text": "03 جزء",
+            "pos": [
+              2988.82,
+              1829.36
+            ],
+            "h": 3.0,
+            "color": 5,
+            "rot": 0.0,
+            "att": 5
+          },
+          {
+            "text": "6009",
+            "pos": [
+              3011.82,
+              1829.36
+            ],
+            "h": 3.0,
+            "color": 5,
+            "rot": 0.0,
+            "att": 5
+          },
+          {
+            "text": "155.00",
+            "pos": [
+              2922.48,
+              1830.48
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          }
+        ],
+        "rasters": [
+          {
+            "file": "C:\\Users\\Bill\\Desktop\\17-KOUSSA AMIRE\\PV_site.png",
+            "bb": {
+              "min": [
+                3039.3,
+                1841.5
+              ],
+              "max": [
+                3139.3,
+                1945.667
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
+      "word_shape": {
+        "paragraph_count": 25,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال: فائض من مجموعة ملكية رقم 50، قسم 16.",
+          "من الجنوب: فائض من مجموعة ملكية رقم 50، قسم 16.",
+          "من الشرق: ممر.",
+          "من الغرب: فائض من مجموعة ملكية رقم 50، قسم 16."
+        ],
+        "legal_lines": [
+          "الطبيعة القانونية:"
+        ],
+        "group_lines": [
+          "مجموعة ملكية رقم 50، قسم 16 لبلدية عين ولمان مساحتها الإجمالية 39 هكتار 64 آر 25 سآر و هي مدونة لدى مصالح مسح الأراضي باسم السيد كوسة أحمد ومن معه."
+        ],
+        "old_marks": [
+          "يتمثل العقار في مسكن، يقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحته حسب الرفع الطبوغرافي       155.00 م2 و المشار إليه باللون الأخضر على المخطط المرفق، تابع لقطعة أكبر تحمل مجموعة ملكية رقم 50، قسم 16 على مخطط المسح العام مساحتها الإجمالية 39 هكتار 64 آر 25 سآر، وعلى المخطط القديم لدوار لفريقات يقع ضمن القطعة الحاملة للرقم 03 من التحقيق الجزئي 6009."
+        ]
+      },
+      "rules": [
+        "Old numbering: add two blue-value table columns «الرقم القديم» + «التحقيق الجزئي» (headers default color 256, values blue color 5); draw blue fraction «NN جزء» / bar / «INV» near/inside the parcel.",
+        "No red survey extract inside the frame: do NOT show the red «حدود مسح الأراضي» legend entry; only the levant / parcel outline.",
+        "In-progress building: ANGLE (or parcel) hatch is gray 251 scale 0.4; label «مسكن في طور الإنجاز» inside it; building ANSI31 hatch scale 0.4/0.5/0.6 as the models."
+      ]
+    },
+    {
+      "case_id": "C2_harrag_red_survey",
+      "dossier": "6540-HARRAG MED TAYEB",
+      "title": "عقار مفرد بخطوط حدود مخطط المسح العام الحمراء داخل الإطار",
+      "category": "سكن",
+      "kind": "مسكن",
+      "section": "04",
+      "model_path": "benchmarks/models/C2_harrag_red_survey/plan.dwg",
+      "report_path": "benchmarks/models/C2_harrag_red_survey/report.docx",
+      "export_png": "benchmarks/exports/C2_harrag_red_survey.png",
+      "model_json": "benchmarks/json/C2_harrag_red_survey_model.json",
+      "flags": {
+        "multi_group": false,
+        "group_count": 1,
+        "has_red_survey": true,
+        "has_old_number_columns": false,
+        "has_blue_old_fraction": false,
+        "diagonal_boundaries": false,
+        "wadi": false,
+        "paved_or_national_road": true,
+        "in_progress_angle": false,
+        "rural": false,
+        "old_numbered": true,
+        "old_unnumbered": false,
+        "old_matching": false,
+        "no_red_survey": false,
+        "has_red_polylines": true,
+        "hatch_angle": false
+      },
+      "styles": {
+        "green_parcel_width": 0.7,
+        "red_polylines_widths": {
+          "0.5": 1
+        },
+        "red_polyline_count": 1,
+        "hatch_styles": {
+          "ANSI31|scale=0.6|color=251": 2
+        },
+        "text_heights": [
+          1.5,
+          1.6306,
+          2.0,
+          2.5,
+          2.7177,
+          3.0,
+          3.2613,
+          3.4,
+          3.5,
+          4.5,
+          5.0,
+          7.0
+        ],
+        "text_colors": [
+          "0",
+          "1",
+          "2",
+          "256",
+          "3",
+          "7"
+        ],
+        "context_terms": {},
+        "text_style_counts": {
+          "H4.5|C256|R0.0|A1": 11,
+          "H3.2613|C3|R0.0|A1": 6,
+          "H2.0|C7|R0.0|A2": 5,
+          "H3.2613|C256|R0.0|A1": 4,
+          "H3.0|C256|R0.0|A1": 2,
+          "H2.5|C0|R0.0|A9": 2,
+          "H1.5|C7|R0.0|A2": 2,
+          "H3.5|C7|R0.0|A2": 1
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 33.39,
+          "الولاية": 20.22,
+          "الدائرة": 29.26,
+          "البلدية": 27.0,
+          "الطالب": 31.04,
+          "بتاريخ": 26.27,
+          "السلم": 40.33
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          2233.012,
+          1857.921,
+          2623.012,
+          2134.921
+        ],
+        "entity_count": 149,
+        "layers_used": [
+          "0",
+          "TOPOJIS"
+        ],
+        "line_widths": {
+          "1.0": 3,
+          "0.0": 42,
+          "0.5": 4,
+          "1.087": 1,
+          "0.6": 1,
+          "0.8": 1
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": "المرجع:",
+            "label_pos": [
+              2600.68,
+              2108.15
+            ],
+            "value": "2026 / 6540",
+            "value_pos": [
+              2567.3,
+              2107.7
+            ],
+            "distance_mm": 33.39
+          },
+          "الولاية": {
+            "label": "الولاية:",
+            "label_pos": [
+              2599.2,
+              2092.58
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              2578.98,
+              2092.58
+            ],
+            "distance_mm": 20.22
+          },
+          "الدائرة": {
+            "label": "الدائرة:",
+            "label_pos": [
+              2600.24,
+              2079.11
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              2570.98,
+              2079.0
+            ],
+            "distance_mm": 29.26
+          },
+          "البلدية": {
+            "label": "البلدية:",
+            "label_pos": [
+              2596.5,
+              2065.27
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              2569.51,
+              2065.88
+            ],
+            "distance_mm": 27.0
+          },
+          "الطالب": {
+            "label": "الطالب :",
+            "label_pos": [
+              2596.54,
+              2050.63
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              2569.51,
+              2065.88
+            ],
+            "distance_mm": 31.04
+          },
+          "بتاريخ": {
+            "label": "بتاريخ:",
+            "label_pos": [
+              2603.94,
+              1864.33
+            ],
+            "value": "29/ 09 / 2026",
+            "value_pos": [
+              2577.68,
+              1864.02
+            ],
+            "distance_mm": 26.27
+          },
+          "السلم": {
+            "label": "السلم:1/500",
+            "label_pos": [
+              2270.0,
+              1862.12
+            ],
+            "value": "حدود مخطط المسح العام",
+            "value_pos": [
+              2246.68,
+              1895.03
+            ],
+            "distance_mm": 40.33
+          }
+        },
+        "legend": [
+          {
+            "text": "الرفع الطبوغرافي على مخطط المسح العام لبلدية عين ولمان",
+            "pos": [
+              2255.29,
+              2123.48
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 4.5,
+            "rot": 0.0
+          },
+          {
+            "text": "حدود مخطط المسح العام",
+            "pos": [
+              2246.68,
+              1895.03
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.5,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "562",
+            "pos": [
+              2409.27,
+              1867.94
+            ],
+            "h": 2.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          },
+          {
+            "text": "المساحة )م (",
+            "pos": [
+              2410.44,
+              1913.71
+            ],
+            "h": 3.2613,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "اللون",
+            "pos": [
+              2370.47,
+              1913.38
+            ],
+            "h": 2.7177,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "مجموعة الملكية",
+            "pos": [
+              2441.68,
+              1916.8
+            ],
+            "h": 3.2613,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم",
+            "pos": [
+              2461.44,
+              1914.11
+            ],
+            "h": 3.2613,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "04",
+            "pos": [
+              2463.19,
+              1903.88
+            ],
+            "h": 3.2613,
+            "color": 7,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "399.00",
+            "pos": [
+              2413.79,
+              1904.06
+            ],
+            "h": 3.2613,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "2",
+            "pos": [
+              2413.45,
+              1914.13
+            ],
+            "h": 1.6306,
+            "color": 7,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "27 جزء",
+            "pos": [
+              2441.24,
+              1904.27
+            ],
+            "h": 3.2613,
+            "color": 3,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "27",
+            "pos": [
+              2386.61,
+              1974.8
+            ],
+            "h": 3.2613,
+            "color": 3,
+            "rot": 0.0,
+            "att": 1
+          }
+        ],
+        "rasters": [
+          {
+            "file": "D:\\TERRAIN\\2026\\09-SEPTEMBER\\29-HARAG MOUHAMED TAYEB\\G.jpg",
+            "bb": {
+              "min": [
+                2523.012,
+                1909.156
+              ],
+              "max": [
+                2623.012,
+                1995.729
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
+      "word_shape": {
+        "paragraph_count": 25,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال: فائض من مجموعة ملكية رقم 27، قسم 04.",
+          "من الجنوب: فائض من مجموعة ملكية رقم 27، قسم 04.",
+          "من الشرق: مجموعة ملكية رقم 22، قسم 04.",
+          "من الغرب: فائض من مجموعة ملكية رقم 27، قسم 04."
+        ],
+        "legal_lines": [
+          "الطبيعة القانونية:"
+        ],
+        "group_lines": [
+          "مجموعة ملكية رقم 27، قسم 04 لبلدية عين ولمان ، مساحتها الإجمالية 00 هكتار 83 آر 75 سآر، وهي مدونة لدى مصالح مسح الأراضي ضمن الأملاك الخاصة للدولة."
+        ],
+        "old_marks": [
+          "يتمثل العقار في مسكن، يقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحته حسب الرفع الطبوغرافي    399.00 م2، و المشار إليه باللون الأخضر على المخطط المرفق، تابع لقطعة أكبر تحمل مجموعة ملكية رقم 27، قسم 04 على المخطط المسح العام مساحتها الإجمالية 00 هكتار 83 آر 75 سآر، وعلى المخطط القديم لدوار الفريقات تقع ضمن القطعة الحاملة للرقم 05 من التحقيق الجزئي 1877."
+        ]
+      },
+      "rules": [
+        "Red survey extract: clip commune cadastral KML rings to the map window, draw red ConstantWidth 0.5; legend shows «حدود مخطط المسح العام».",
+        "Paved / national road: label «طريق معبد» or «الطريق الوطني رقم NN» along the road corridor; rotate with the road."
+      ]
+    },
+    {
+      "case_id": "C3_haddad_multi_group",
       "dossier": "3203-HADDAD BOUBAKER",
+      "title": "سكن على مجموعتي ملكية 01 و12 — جدول متعدد الصفوف",
       "category": "سكن مقسم إلى أكثر من مجموعة ملكية",
       "kind": "مسكن بطابق ثاني",
       "section": "97",
-      "groups": 2,
-      "scale": "1/500",
-      "table": "multi_group",
-      "plan_texts": [
-        "مساكن خاصة", "مسكن مجاور", "ممر", "شارع", "طريق معبد",
-        "الطريق الوطني رقم 28", "طريق", "01 جزء", "12 جزء"
-      ],
+      "model_path": "benchmarks/models/C3_haddad_multi_group/plan.dwg",
+      "report_path": "benchmarks/models/C3_haddad_multi_group/report.docx",
+      "export_png": "benchmarks/exports/C3_haddad_multi_group.png",
+      "model_json": "benchmarks/json/C3_haddad_multi_group_model.json",
+      "flags": {
+        "multi_group": true,
+        "group_count": 2,
+        "has_red_survey": true,
+        "has_old_number_columns": false,
+        "has_blue_old_fraction": false,
+        "diagonal_boundaries": false,
+        "wadi": false,
+        "paved_or_national_road": true,
+        "in_progress_angle": false,
+        "rural": false,
+        "old_numbered": false,
+        "old_unnumbered": false,
+        "old_matching": false,
+        "no_red_survey": false,
+        "has_red_polylines": true,
+        "hatch_angle": false
+      },
+      "styles": {
+        "green_parcel_width": 1.0,
+        "red_polylines_widths": {
+          "0.7": 1,
+          "1.0": 1,
+          "0.3": 1
+        },
+        "red_polyline_count": 3,
+        "hatch_styles": {
+          "ANSI31|scale=0.5|color=251": 1
+        },
+        "text_heights": [
+          1.5,
+          2.0,
+          2.8,
+          3.0,
+          3.5,
+          5.0,
+          7.0
+        ],
+        "text_colors": [
+          "1",
+          "2",
+          "256",
+          "7"
+        ],
+        "context_terms": {
+          "مسكن مجاور": 2,
+          "طريق معبد": 1,
+          "طريق": 2,
+          "الطريق الوطني": 1
+        },
+        "text_style_counts": {
+          "H5.0|C256|R0.0|A1": 15,
+          "H3.0|C256|R0.0|A1": 14,
+          "H2.0|C7|R0.0|A2": 5,
+          "H3.0|C256|R1.1814|A1": 3,
+          "H1.5|C7|R0.0|A2": 2,
+          "H3.0|C256|R6.054|A1": 2,
+          "H3.5|C7|R0.0|A2": 1,
+          "H7.0|C2|R0.0|A8": 1
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 38.82,
+          "الولاية": 22.57,
+          "الدائرة": 31.82,
+          "البلدية": 14.77,
+          "الطالب": 33.3,
+          "بتاريخ": 27.21,
+          "السلم": 32.76
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          2060.45,
+          1585.53,
+          2514.06,
+          1915.34
+        ],
+        "entity_count": 94,
+        "layers_used": [
+          "0",
+          "Div_Cont"
+        ],
+        "line_widths": {
+          "1.0": 5,
+          "0.0": 32,
+          "0.5": 3,
+          "0.7": 2,
+          "0.3": 2
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": "المرجع:",
+            "label_pos": [
+              2456.83,
+              1867.92
+            ],
+            "value": "2025 / 3203",
+            "value_pos": [
+              2418.01,
+              1867.92
+            ],
+            "distance_mm": 38.82
+          },
+          "الولاية": {
+            "label": "الولاية:",
+            "label_pos": [
+              2455.94,
+              1853.88
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              2433.37,
+              1854.01
+            ],
+            "distance_mm": 22.57
+          },
+          "الدائرة": {
+            "label": "الدائرة:",
+            "label_pos": [
+              2456.32,
+              1838.54
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              2424.51,
+              1839.47
+            ],
+            "distance_mm": 31.82
+          },
+          "البلدية": {
+            "label": "البلدية:",
+            "label_pos": [
+              2452.88,
+              1824.65
+            ],
+            "value": "القرية:",
+            "value_pos": [
+              2455.46,
+              1810.11
+            ],
+            "distance_mm": 14.77
+          },
+          "الطالب": {
+            "label": ":الطالب",
+            "label_pos": [
+              2453.19,
+              1792.57
+            ],
+            "value": "حداد بوبكر",
+            "value_pos": [
+              2419.88,
+              1792.5
+            ],
+            "distance_mm": 33.3
+          },
+          "بتاريخ": {
+            "label": "بتاريخ:",
+            "label_pos": [
+              2461.36,
+              1618.22
+            ],
+            "value": "02/ 02 / 2025",
+            "value_pos": [
+              2434.16,
+              1617.92
+            ],
+            "distance_mm": 27.21
+          },
+          "السلم": {
+            "label": "السلم: 1/500",
+            "label_pos": [
+              2129.71,
+              1615.84
+            ],
+            "value": "الطبوغرافي الرفع حدود",
+            "value_pos": [
+              2105.45,
+              1637.86
+            ],
+            "distance_mm": 32.76
+          }
+        },
+        "legend": [
+          {
+            "text": "العام المسح مخطط على الطبوغرافي الرفع مطابقة",
+            "pos": [
+              2139.06,
+              1879.2
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 5.0,
+            "rot": 0.0
+          },
+          {
+            "text": "الطبوغرافي الرفع حدود",
+            "pos": [
+              2105.45,
+              1637.86
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.0,
+            "rot": 0.0
+          },
+          {
+            "text": "العام المسح مخطط حدود",
+            "pos": [
+              2105.61,
+              1646.99
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.0,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "562",
+            "pos": [
+              2285.58,
+              1618.72
+            ],
+            "h": 2.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          },
+          {
+            "text": "المساحة )م (",
+            "pos": [
+              2289.19,
+              1687.1
+            ],
+            "h": 2.8,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "اللون",
+            "pos": [
+              2258.65,
+              1687.14
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "مجموعة ملكية",
+            "pos": [
+              2319.03,
+              1689.79
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "01 جزء",
+            "pos": [
+              2319.46,
+              1677.66
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم",
+            "pos": [
+              2336.92,
+              1687.81
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "97",
+            "pos": [
+              2343.02,
+              1677.51
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "182.00",
+            "pos": [
+              2292.87,
+              1677.19
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "2",
+            "pos": [
+              2291.31,
+              1687.19
+            ],
+            "h": 1.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "01",
+            "pos": [
+              2216.37,
+              1706.83
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          }
+        ],
+        "rasters": [
+          {
+            "file": "C:\\Users\\bil\\Desktop\\3203\\gg.jpg",
+            "bb": {
+              "min": [
+                2380.431,
+                1652.366
+              ],
+              "max": [
+                2480.431,
+                1761.813
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
       "word_shape": {
-        "docs_heading": false,
-        "group_lines": ["مجموعة ملكية رقم 01 جزء بمساحة 182.00 م2", "مجموعة ملكية رقم 13 جزء بمساحة 51.52 م2"],
-        "legal_paragraphs": 2
-      }
+        "paragraph_count": 29,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال: فراغ يليه مسكن مجاور.",
+          "من الشرق: شارع.",
+          "من الجنوب: مسكن مجاور.",
+          "من الغرب: فائض من مجموعة ملكية رقم 13، قسم 97."
+        ],
+        "legal_lines": [
+          "الطبيعة القانونية:"
+        ],
+        "group_lines": [
+          "مجموعة ملكية رقم 01 جزء بمساحة 182.00 م2",
+          "مجموعة ملكية رقم 13 جزء بمساحة 51.52 م2",
+          "مجموعة ملكية رقم 01، قسم 97 لبلدية عين ولمان مساحتها الإجمالية 00 هكتار 18 آر 12 سآر و هي مدونة لدى مصالح مسح الأراضي ضمن الأملاك الخاصة للدولة.",
+          "مجموعة ملكية رقم 13، قسم 97 لبلدية عين ولمان مساحتها الإجمالية 01 هكتار 47 آر 39 سآر و هي مدونة لدى مصالح مسح الأراضي ضمن الأملاك الخاصة للدولة."
+        ],
+        "old_marks": []
+      },
+      "rules": [
+        "Multi-group parcel: table rebuilt with one row per group (group / part area / section / colour) + «المجموع» row with total area; designation ends with «ضمن:» and one bullet per group; legal one paragraph per group.",
+        "Red survey extract: clip commune cadastral KML rings to the map window, draw red ConstantWidth 0.5; legend shows «حدود مخطط المسح العام».",
+        "Paved / national road: label «طريق معبد» or «الطريق الوطني رقم NN» along the road corridor; rotate with the road."
+      ]
+    },
+    {
+      "case_id": "C4_mellizi_old_numbered_rural",
+      "dossier": "4032-MELLIZI ABDELKADER",
+      "title": "قطعة أرض ريفية بترقيم قديم/تحقيق جزئي — أعمدة زرقاء وكسور زرقاء 13/26/28",
+      "category": "قطعة أرض",
+      "kind": "قطعة أرض",
+      "section": "17",
+      "model_path": "benchmarks/models/C4_mellizi_old_numbered_rural/plan.dwg",
+      "report_path": "benchmarks/models/C4_mellizi_old_numbered_rural/report.docx",
+      "export_png": "benchmarks/exports/C4_mellizi_old_numbered_rural.png",
+      "model_json": "benchmarks/json/C4_mellizi_old_numbered_rural_model.json",
+      "flags": {
+        "multi_group": false,
+        "group_count": 1,
+        "has_red_survey": true,
+        "has_old_number_columns": false,
+        "has_blue_old_fraction": true,
+        "diagonal_boundaries": false,
+        "wadi": false,
+        "paved_or_national_road": true,
+        "in_progress_angle": false,
+        "rural": true,
+        "old_numbered": true,
+        "old_unnumbered": false,
+        "old_matching": true,
+        "no_red_survey": false,
+        "has_red_polylines": true,
+        "hatch_angle": false
+      },
+      "styles": {
+        "green_parcel_width": 1.0,
+        "red_polylines_widths": {
+          "1.2": 1,
+          "0.0": 31
+        },
+        "red_polyline_count": 32,
+        "hatch_styles": {},
+        "text_heights": [
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          3.6,
+          3.75,
+          4.0,
+          5.0
+        ],
+        "text_colors": [
+          "0",
+          "1",
+          "2",
+          "256",
+          "5",
+          "7"
+        ],
+        "context_terms": {
+          "مسلك ريفي": 1
+        },
+        "text_style_counts": {
+          "H4.0|C256|R0.0|A1": 12,
+          "H3.0|C1|R0.0|A1": 6,
+          "H2.0|C7|R0.0|A2": 5,
+          "H3.0|C5|R0.0|A1": 4,
+          "H3.6|C256|R0.0|A1": 3,
+          "H3.0|C256|R0.0|A1": 3,
+          "H1.5|C7|R0.0|A2": 2,
+          "H5.0|C256|R0.0|A1": 2
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 37.68,
+          "الولاية": 19.22,
+          "الدائرة": 19.72,
+          "البلدية": 24.7,
+          "الطالب": 33.68,
+          "بتاريخ": 25.04,
+          "السلم": 31.04
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          16063.1,
+          1012.2,
+          16516.7,
+          1342.0
+        ],
+        "entity_count": 179,
+        "layers_used": [
+          "0",
+          "TOPOJIS",
+          "theSelectedNeighbors",
+          "Parcelles",
+          "Ilot_0020057"
+        ],
+        "line_widths": {
+          "0.0": 62,
+          "1.2": 3,
+          "0.5": 4,
+          "1.0": 2
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": ":المرجع",
+            "label_pos": [
+              16461.42,
+              1293.94
+            ],
+            "value": "2023/3853",
+            "value_pos": [
+              16423.74,
+              1293.98
+            ],
+            "distance_mm": 37.68
+          },
+          "الولاية": {
+            "label": ":الولاية",
+            "label_pos": [
+              16460.95,
+              1277.52
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              16441.73,
+              1277.46
+            ],
+            "distance_mm": 19.22
+          },
+          "الدائرة": {
+            "label": ":الدائرة",
+            "label_pos": [
+              16460.54,
+              1261.61
+            ],
+            "value": "عين آزال",
+            "value_pos": [
+              16440.82,
+              1261.88
+            ],
+            "distance_mm": 19.72
+          },
+          "البلدية": {
+            "label": ":البلدية",
+            "label_pos": [
+              16457.85,
+              1246.38
+            ],
+            "value": "عين الحجر",
+            "value_pos": [
+              16433.15,
+              1246.24
+            ],
+            "distance_mm": 24.7
+          },
+          "الطالب": {
+            "label": ":الطالب",
+            "label_pos": [
+              16459.28,
+              1230.92
+            ],
+            "value": "مليزي سليم",
+            "value_pos": [
+              16425.6,
+              1230.63
+            ],
+            "distance_mm": 33.68
+          },
+          "بتاريخ": {
+            "label": ":بتاريخ",
+            "label_pos": [
+              16460.04,
+              1074.28
+            ],
+            "value": "2023/03/22",
+            "value_pos": [
+              16435.03,
+              1073.08
+            ],
+            "distance_mm": 25.04
+          },
+          "السلم": {
+            "label": "السلم: 1/4000",
+            "label_pos": [
+              16132.37,
+              1042.47
+            ],
+            "value": "حدود مخطط المسح العام",
+            "value_pos": [
+              16112.49,
+              1066.31
+            ],
+            "distance_mm": 31.04
+          }
+        },
+        "legend": [
+          {
+            "text": "حدود مخطط المسح العام",
+            "pos": [
+              16112.49,
+              1066.31
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.6,
+            "rot": 0.0
+          },
+          {
+            "text": "حدود المخطط القديم",
+            "pos": [
+              16118.02,
+              1074.26
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.6,
+            "rot": 0.0
+          },
+          {
+            "text": "لبلدية عين الحجر وعلى مخطط المسح العام على الرفع الطبوغرافي مطابقة لدوار السبخةالمخطط القديم",
+            "pos": [
+              16119.53,
+              1306.63
+            ],
+            "layer": "0",
+            "color": 5,
+            "h": 5.0,
+            "rot": 0.0
+          },
+          {
+            "text": "حدود الرفع الطبوغرافي",
+            "pos": [
+              16108.4,
+              1082.9
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.6,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "562",
+            "pos": [
+              16288.24,
+              1045.35
+            ],
+            "h": 2.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          },
+          {
+            "text": "25",
+            "pos": [
+              16144.59,
+              1154.53
+            ],
+            "h": 3.0,
+            "color": 1,
+            "rot": 0.0,
+            "att": 1
+          }
+        ],
+        "rasters": [
+          {
+            "file": "C:\\Users\\bil\\Desktop\\20-melize\\crfdvd.jpg",
+            "bb": {
+              "min": [
+                16383.088,
+                1111.6
+              ],
+              "max": [
+                16482.962,
+                1195.919
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
+      "word_shape": {
+        "paragraph_count": 25,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال: فائض من مجموعة ملكية رقم 23، قسم 17.",
+          "من الجنوب: مجموعة ملكية رقم 24، قسم 17.",
+          "من الشرق: مسلك ريفي",
+          "من الغرب:  فائض من مجموعة ملكية رقم 23، قسم 17."
+        ],
+        "legal_lines": [
+          "الطبيعة القانونية:"
+        ],
+        "group_lines": [
+          "مجموعة ملكية رقم 23، قسم 17 لبلدية عين الحجر مساحتها الإجمالية 03 هكتار 85 آر 18 سآر و هي مدونة لدى مصالح مسح الأراضي باسم السيد مليزي مصباح ."
+        ],
+        "old_marks": []
+      },
+      "rules": [
+        "Old numbering: add two blue-value table columns «الرقم القديم» + «التحقيق الجزئي» (headers default color 256, values blue color 5); draw blue fraction «NN جزء» / bar / «INV» near/inside the parcel.",
+        "Old/new matching sheet: title mentions «مطابقة المخطط القديم … على الرفع الطبوغرافي وعلى مخطط المسح العام», legend adds blue «حدود المخطط القديم», and old parcels are drawn blue at true scale.",
+        "Red survey extract: clip commune cadastral KML rings to the map window, draw red ConstantWidth 0.5; legend shows «حدود مخطط المسح العام».",
+        "Paved / national road: label «طريق معبد» or «الطريق الوطني رقم NN» along the road corridor; rotate with the road.",
+        "Rural / large parcel: standard scales from 1/1000 to 1/4000 fit the frame; keep levant and survey at the exact chosen standard scale; table shows ha/ar/ca for ≥1 ha."
+      ]
+    },
+    {
+      "case_id": "C5_gomri_old_unnumbered",
+      "dossier": "6009-GOMRI SAID",
+      "title": "عقار بترقيم قديم غير مرقم (عرش) — إقليم سكرين",
+      "category": "سكن",
+      "kind": "مسكن",
+      "section": null,
+      "model_path": "benchmarks/models/C5_gomri_old_unnumbered/plan.dwg",
+      "report_path": "benchmarks/models/C5_gomri_old_unnumbered/report.docx",
+      "export_png": "benchmarks/exports/C5_gomri_old_unnumbered.png",
+      "model_json": "benchmarks/json/C5_gomri_old_unnumbered_model.json",
+      "flags": {
+        "multi_group": false,
+        "group_count": 1,
+        "has_red_survey": false,
+        "has_old_number_columns": true,
+        "has_blue_old_fraction": true,
+        "diagonal_boundaries": false,
+        "wadi": false,
+        "paved_or_national_road": false,
+        "in_progress_angle": false,
+        "rural": false,
+        "old_numbered": false,
+        "old_unnumbered": true,
+        "old_matching": false,
+        "no_red_survey": true,
+        "has_red_polylines": true,
+        "hatch_angle": true
+      },
+      "styles": {
+        "green_parcel_width": 0.7,
+        "red_polylines_widths": {
+          "0.35": 1
+        },
+        "red_polyline_count": 1,
+        "hatch_styles": {
+          "ANSI31|scale=0.3|color=251": 2,
+          "ANSI31|scale=0.4|color=251": 4,
+          "ANGLE|scale=0.4|color=251": 1
+        },
+        "text_heights": [
+          0.65,
+          0.75,
+          1.0,
+          1.25,
+          1.3219,
+          1.5,
+          1.625,
+          1.75,
+          2.0,
+          2.1294,
+          2.5,
+          3.5
+        ],
+        "text_colors": [
+          "0",
+          "1",
+          "2",
+          "256",
+          "5",
+          "7"
+        ],
+        "context_terms": {
+          "طريق غير معبد": 1,
+          "طريق": 1
+        },
+        "text_style_counts": {
+          "H2.5|C256|R0.0|A1": 12,
+          "H2.1294|C7|R0.0|A5": 6,
+          "H1.0|C7|R0.0|A2": 5,
+          "H1.5|C256|R0.0|A1": 4,
+          "H1.5|C5|R0.0|A1": 3,
+          "H1.25|C0|R0.0|A9": 2,
+          "H1.3219|C256|R0.0|A1": 2,
+          "H0.75|C7|R0.0|A2": 2
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 17.08,
+          "الولاية": 10.81,
+          "الدائرة": 15.73,
+          "البلدية": 5.94,
+          "الطالب": 6.14,
+          "بتاريخ": 12.96,
+          "السلم": 17.67
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          1500.7,
+          2097.6,
+          1695.7,
+          2236.1
+        ],
+        "entity_count": 130,
+        "layers_used": [
+          "0",
+          "TOPOJIS"
+        ],
+        "line_widths": {
+          "0.25": 4,
+          "0.5": 4,
+          "0.0": 51,
+          "0.13": 9,
+          "0.65": 1,
+          "0.35": 1,
+          "0.6": 1,
+          "1.0": 1
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": "المرجع:",
+            "label_pos": [
+              1683.79,
+              2224.91
+            ],
+            "value": "2026/6009",
+            "value_pos": [
+              1666.71,
+              2224.59
+            ],
+            "distance_mm": 17.08
+          },
+          "الولاية": {
+            "label": "الولاية:",
+            "label_pos": [
+              1683.51,
+              2219.33
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              1672.71,
+              2219.26
+            ],
+            "distance_mm": 10.81
+          },
+          "الدائرة": {
+            "label": "الدائرة:",
+            "label_pos": [
+              1683.8,
+              2214.78
+            ],
+            "value": "صالح باي",
+            "value_pos": [
+              1668.07,
+              2214.77
+            ],
+            "distance_mm": 15.73
+          },
+          "البلدية": {
+            "label": "البلدية:",
+            "label_pos": [
+              1681.98,
+              2209.08
+            ],
+            "value": "المكان:",
+            "value_pos": [
+              1684.74,
+              2203.83
+            ],
+            "distance_mm": 5.94
+          },
+          "الطالب": {
+            "label": ":الطالب",
+            "label_pos": [
+              1684.09,
+              2197.72
+            ],
+            "value": "المكان:",
+            "value_pos": [
+              1684.74,
+              2203.83
+            ],
+            "distance_mm": 6.14
+          },
+          "بتاريخ": {
+            "label": "بتاريخ:",
+            "label_pos": [
+              1687.42,
+              2103.76
+            ],
+            "value": "2026 / 02/ 08",
+            "value_pos": [
+              1674.46,
+              2103.76
+            ],
+            "distance_mm": 12.96
+          },
+          "السلم": {
+            "label": "1/1000السلم:",
+            "label_pos": [
+              1519.08,
+              2099.38
+            ],
+            "value": "الطبوغرافي الرفع حدود",
+            "value_pos": [
+              1506.54,
+              2111.82
+            ],
+            "distance_mm": 17.67
+          }
+        },
+        "legend": [
+          {
+            "text": "الطبوغرافي الرفع حدود",
+            "pos": [
+              1506.54,
+              2111.82
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 2.0,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "المساحة",
+            "pos": [
+              1668.79,
+              2185.68
+            ],
+            "h": 1.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "اللون",
+            "pos": [
+              1643.45,
+              2185.68
+            ],
+            "h": 1.625,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "الرقم القديم",
+            "pos": [
+              1680.2,
+              2186.02
+            ],
+            "h": 1.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "562",
+            "pos": [
+              1585.73,
+              2102.29
+            ],
+            "h": 1.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          }
+        ],
+        "rasters": [
+          {
+            "file": "D:\\TERRAIN\\2026\\02-fevrier\\08-gomri\\g.jpg",
+            "bb": {
+              "min": [
+                1645.626,
+                2125.246
+              ],
+              "max": [
+                1695.674,
+                2170.007
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
+      "word_shape": {
+        "paragraph_count": 23,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال: طريق غير معبد.",
+          "من الجنوب: فائض أرض.",
+          "من الشرق: فائض أرض يليه مسكن خاص.",
+          "من الغرب: فائض أرض."
+        ],
+        "legal_lines": [],
+        "group_lines": [],
+        "old_marks": [
+          "يتمثل العقار مسكن في بطابق أول، يقع بقرية \"معفر\" ببلدية و دائرة صالح باي، ولاية سطيف، مساحته حسب الرفع الطبوغرافي هي 274.00 م2، و المشار إليه باللون الأخضر على المخطط المرفق، يقع ضمن قطعة بدون ترقيم (عرش) على المخطط القديم لإقليم سكرين."
+        ]
+      },
+      "rules": [
+        "Old numbering: add two blue-value table columns «الرقم القديم» + «التحقيق الجزئي» (headers default color 256, values blue color 5); draw blue fraction «NN جزء» / bar / «INV» near/inside the parcel.",
+        "Unnumbered old plan (عرش – إقليم سكرين): Word says «يقع ضمن قطعة بدون ترقيم (عرش) على المخطط القديم ل…»; table keeps «الرقم القديم» column with «بدون ترقيم»; no numeric old fraction.",
+        "No red survey extract inside the frame: do NOT show the red «حدود مسح الأراضي» legend entry; only the levant / parcel outline.",
+        "In-progress building: ANGLE (or parcel) hatch is gray 251 scale 0.4; label «مسكن في طور الإنجاز» inside it; building ANSI31 hatch scale 0.4/0.5/0.6 as the models."
+      ]
+    },
+    {
+      "case_id": "C6_hechaichi_diagonal",
+      "dossier": "5580-HECHAICHI MOURAD",
+      "title": "عقار مائل/قطري NW/NE/SE/SW",
+      "category": "سكن",
+      "kind": "مسكن",
+      "section": "2",
+      "model_path": "benchmarks/models/C6_hechaichi_diagonal/plan.dwg",
+      "report_path": "benchmarks/models/C6_hechaichi_diagonal/report.docx",
+      "export_png": "benchmarks/exports/C6_hechaichi_diagonal.png",
+      "model_json": "benchmarks/json/C6_hechaichi_diagonal_model.json",
+      "flags": {
+        "multi_group": false,
+        "group_count": 1,
+        "has_red_survey": false,
+        "has_old_number_columns": false,
+        "has_blue_old_fraction": false,
+        "diagonal_boundaries": true,
+        "wadi": false,
+        "paved_or_national_road": false,
+        "in_progress_angle": false,
+        "rural": false,
+        "old_numbered": false,
+        "old_unnumbered": false,
+        "old_matching": false,
+        "no_red_survey": true,
+        "has_red_polylines": true,
+        "hatch_angle": false
+      },
+      "styles": {
+        "green_parcel_width": 0.8,
+        "red_polylines_widths": {
+          "0.5": 1
+        },
+        "red_polyline_count": 1,
+        "hatch_styles": {
+          "ANSI31|scale=0.5|color=251": 3
+        },
+        "text_heights": [
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          7.0
+        ],
+        "text_colors": [
+          "0",
+          "1",
+          "2",
+          "256",
+          "3",
+          "7"
+        ],
+        "context_terms": {
+          "طريق": 2
+        },
+        "text_style_counts": {
+          "H4.5|C256|R0.0|A1": 10,
+          "H3.0|C256|R0.0|A1": 10,
+          "H3.0|C3|R0.0|A1": 7,
+          "H2.0|C7|R0.0|A2": 5,
+          "H5.0|C256|R0.0|A1": 2,
+          "H2.5|C0|R0.0|A9": 2,
+          "H1.5|C7|R0.0|A2": 2,
+          "H3.5|C7|R0.0|A2": 1
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 34.2,
+          "الولاية": 20.22,
+          "الدائرة": 29.26,
+          "البلدية": 28.92,
+          "الطالب": 37.85,
+          "بتاريخ": 26.27,
+          "السلم": 42.8
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          1187.998,
+          1576.487,
+          1577.998,
+          1853.487
+        ],
+        "entity_count": 162,
+        "layers_used": [
+          "0",
+          "TOPOJIS",
+          "C Assainissement"
+        ],
+        "line_widths": {
+          "1.0": 4,
+          "0.0": 55,
+          "0.5": 4,
+          "0.8": 1
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": "المرجع:",
+            "label_pos": [
+              1555.76,
+              1823.61
+            ],
+            "value": "2025 /5580",
+            "value_pos": [
+              1521.56,
+              1823.15
+            ],
+            "distance_mm": 34.2
+          },
+          "الولاية": {
+            "label": "الولاية:",
+            "label_pos": [
+              1554.67,
+              1805.76
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              1534.45,
+              1805.76
+            ],
+            "distance_mm": 20.22
+          },
+          "الدائرة": {
+            "label": "الدائرة:",
+            "label_pos": [
+              1555.75,
+              1785.73
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              1526.49,
+              1785.63
+            ],
+            "distance_mm": 29.26
+          },
+          "البلدية": {
+            "label": "البلدية:",
+            "label_pos": [
+              1552.2,
+              1767.12
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              1523.28,
+              1767.21
+            ],
+            "distance_mm": 28.92
+          },
+          "الطالب": {
+            "label": "الطالب :",
+            "label_pos": [
+              1553.28,
+              1749.93
+            ],
+            "value": "حشايشي مراد",
+            "value_pos": [
+              1515.44,
+              1749.62
+            ],
+            "distance_mm": 37.85
+          },
+          "بتاريخ": {
+            "label": "بتاريخ:",
+            "label_pos": [
+              1558.93,
+              1582.9
+            ],
+            "value": "2025/07/20",
+            "value_pos": [
+              1532.66,
+              1582.58
+            ],
+            "distance_mm": 26.27
+          },
+          "السلم": {
+            "label": "السلم:1/500",
+            "label_pos": [
+              1224.99,
+              1580.69
+            ],
+            "value": "حدود الرفع الطبوغرافي",
+            "value_pos": [
+              1213.1,
+              1621.81
+            ],
+            "distance_mm": 42.8
+          }
+        },
+        "legend": [
+          {
+            "text": "مطابقة الرفع الطبوغرافي على مخطط المسح العام لبلدية عين ولمان",
+            "pos": [
+              1232.9,
+              1844.3
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 5.0,
+            "rot": 0.0
+          },
+          {
+            "text": "حدود الرفع الطبوغرافي",
+            "pos": [
+              1213.1,
+              1621.81
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.0,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "المساحة",
+            "pos": [
+              1353.09,
+              1633.4
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "اللون",
+            "pos": [
+              1332.2,
+              1633.56
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "20",
+            "pos": [
+              1399.32,
+              1622.79
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "29 جزء",
+            "pos": [
+              1376.6,
+              1622.73
+            ],
+            "h": 3.0,
+            "color": 3,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم",
+            "pos": [
+              1396.14,
+              1633.56
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "2",
+            "pos": [
+              1349.6,
+              1633.15
+            ],
+            "h": 1.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "225.00",
+            "pos": [
+              1352.47,
+              1622.62
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم: 20",
+            "pos": [
+              1223.35,
+              1830.07
+            ],
+            "h": 4.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 3
+          },
+          {
+            "text": "562",
+            "pos": [
+              1364.4,
+              1586.63
+            ],
+            "h": 2.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          },
+          {
+            "text": "18",
+            "pos": [
+              1347.33,
+              1680.47
+            ],
+            "h": 3.0,
+            "color": 3,
+            "rot": 0.0,
+            "att": 1
+          }
+        ],
+        "rasters": [
+          {
+            "file": "\\\\pc-pc\\TERRAIN\\2025\\07-JUILIA\\20-HECHAICHI MOURAD\\ggg.jpg",
+            "bb": {
+              "min": [
+                1477.998,
+                1625.402
+              ],
+              "max": [
+                1577.998,
+                1709.576
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
+      "word_shape": {
+        "paragraph_count": 26,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال الشرقي: مسكن مجاور.",
+          "من الشمال الغربي: فائض أرض.",
+          "من الجنوب الشرقي: طريق.",
+          "من الجنوب الغربي: مسكن مجاور."
+        ],
+        "legal_lines": [
+          "الطبيعة القانونية:"
+        ],
+        "group_lines": [
+          "مجموعة ملكية رقم 29 قسم 20، لبلدية عين ولمان، مساحتها الإجمالية 09 هكتار 12 آر 50 سآر، و هي مدونة لدى مصالح مسح الأراضي ضمن الأملاك الخاصة للدولة."
+        ],
+        "old_marks": []
+      },
+      "rules": [
+        "Diagonal parcel (NW/NE/SE/SW): use the 4 diagonal boundary labels only when Word shows them; place each label once along its actual parcel edge, rotated with that edge.",
+        "No red survey extract inside the frame: do NOT show the red «حدود مسح الأراضي» legend entry; only the levant / parcel outline."
+      ]
+    },
+    {
+      "case_id": "C7_beyahia_wadi_angle",
+      "dossier": "6710-BENYAHIA NOUREDDINE",
+      "title": "عقار مجاور لواد وطريق معبد/وطني — مسكن في طور الإنجاز (تهشير ANGLE)",
+      "category": "سكن",
+      "kind": "قطعة أرض",
+      "section": "29",
+      "model_path": "benchmarks/models/C7_beyahia_wadi_angle/plan.dwg",
+      "report_path": "benchmarks/models/C7_beyahia_wadi_angle/report.docx",
+      "export_png": "benchmarks/exports/C7_beyahia_wadi_angle.png",
+      "model_json": "benchmarks/json/C7_beyahia_wadi_angle_model.json",
+      "flags": {
+        "multi_group": false,
+        "group_count": 1,
+        "has_red_survey": true,
+        "has_old_number_columns": false,
+        "has_blue_old_fraction": false,
+        "diagonal_boundaries": false,
+        "wadi": true,
+        "paved_or_national_road": true,
+        "in_progress_angle": false,
+        "rural": true,
+        "old_numbered": false,
+        "old_unnumbered": false,
+        "old_matching": false,
+        "no_red_survey": false,
+        "has_red_polylines": true,
+        "hatch_angle": true
+      },
+      "styles": {
+        "green_parcel_width": 0.6,
+        "red_polylines_widths": {
+          "1.0": 1,
+          "0.7": 1
+        },
+        "red_polyline_count": 2,
+        "hatch_styles": {
+          "ANSI31|scale=0.4|color=251": 3,
+          "ANGLE|scale=0.4|color=251": 1
+        },
+        "text_heights": [
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          5.0,
+          7.0
+        ],
+        "text_colors": [
+          "0",
+          "1",
+          "2",
+          "256",
+          "3",
+          "7"
+        ],
+        "context_terms": {
+          "مسكن خاص": 3,
+          "مسكن مجاور": 2,
+          "واد": 1,
+          "طريق": 1
+        },
+        "text_style_counts": {
+          "H5.0|C256|R0.0|A1": 13,
+          "H3.0|C256|R0.0|A1": 10,
+          "H2.0|C7|R0.0|A2": 5,
+          "H1.5|C7|R0.0|A2": 2,
+          "H2.5|C256|R0.0|A1": 2,
+          "H2.5|C0|R0.0|A9": 2,
+          "H3.0|C256|R0.288|A5": 2,
+          "H3.5|C7|R0.0|A2": 1
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 39.54,
+          "الولاية": 22.79,
+          "الدائرة": 30.75,
+          "البلدية": 31.55,
+          "الطالب": 54.68,
+          "بتاريخ": 26.39,
+          "السلم": 35.85
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          2749.3,
+          1795.7,
+          3139.3,
+          2072.7
+        ],
+        "entity_count": 100,
+        "layers_used": [
+          "0"
+        ],
+        "line_widths": {
+          "0.5": 4,
+          "0.0": 36,
+          "1.0": 4,
+          "0.6": 1,
+          "0.8": 1,
+          "0.7": 1
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": "المرجع:",
+            "label_pos": [
+              3115.26,
+              2041.3
+            ],
+            "value": "2026 / 6710",
+            "value_pos": [
+              3075.72,
+              2041.3
+            ],
+            "distance_mm": 39.54
+          },
+          "الولاية": {
+            "label": "الولاية:",
+            "label_pos": [
+              3114.37,
+              2021.03
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              3091.58,
+              2021.16
+            ],
+            "distance_mm": 22.79
+          },
+          "الدائرة": {
+            "label": "الدائرة:",
+            "label_pos": [
+              3115.14,
+              2001.92
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              3084.39,
+              2001.74
+            ],
+            "distance_mm": 30.75
+          },
+          "البلدية": {
+            "label": "البلدية:",
+            "label_pos": [
+              3110.86,
+              1983.79
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              3079.32,
+              1983.57
+            ],
+            "distance_mm": 31.55
+          },
+          "الطالب": {
+            "label": ":الطالب",
+            "label_pos": [
+              3114.72,
+              1964.38
+            ],
+            "value": "بن يحي نور الدين",
+            "value_pos": [
+              3060.05,
+              1964.55
+            ],
+            "distance_mm": 54.68
+          },
+          "بتاريخ": {
+            "label": "بتاريخ:",
+            "label_pos": [
+              3120.25,
+              1802.08
+            ],
+            "value": "2026/12/12",
+            "value_pos": [
+              3093.87,
+              1801.77
+            ],
+            "distance_mm": 26.39
+          },
+          "السلم": {
+            "label": "السلم: 1/500",
+            "label_pos": [
+              2788.6,
+              1799.7
+            ],
+            "value": "مسح الااضي حدود",
+            "value_pos": [
+              2767.01,
+              1828.32
+            ],
+            "distance_mm": 35.85
+          }
+        },
+        "legend": [
+          {
+            "text": "عين لبلدية العام المسح مخطط على الطبوغرافي الرفع مطابقة",
+            "pos": [
+              2790.19,
+              2063.06
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 5.0,
+            "rot": 0.0
+          },
+          {
+            "text": "مسح الااضي حدود",
+            "pos": [
+              2767.01,
+              1828.32
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.0,
+            "rot": 0.0
+          },
+          {
+            "text": "حدود الرفع الطبوغرافي",
+            "pos": [
+              2767.0,
+              1834.8
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 2.5,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "562",
+            "pos": [
+              2944.47,
+              1802.58
+            ],
+            "h": 2.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          },
+          {
+            "text": "المساحة",
+            "pos": [
+              2927.86,
+              1842.93
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "اللون",
+            "pos": [
+              2884.53,
+              1842.87
+            ],
+            "h": 2.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "مجموعة الملكية",
+            "pos": [
+              2947.25,
+              1845.83
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "06 جزء",
+            "pos": [
+              2947.21,
+              1831.43
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم",
+            "pos": [
+              2965.58,
+              1843.35
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "29",
+            "pos": [
+              2968.47,
+              1830.89
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "2",
+            "pos": [
+              2924.37,
+              1842.69
+            ],
+            "h": 1.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "300.00",
+            "pos": [
+              2922.48,
+              1830.48
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          }
+        ],
+        "rasters": [
+          {
+            "file": "C:\\Users\\Bill\\Desktop\\6710\\PV_site.png",
+            "bb": {
+              "min": [
+                3039.3,
+                1841.5
+              ],
+              "max": [
+                3139.3,
+                1944.834
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
+      "word_shape": {
+        "paragraph_count": 25,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال: واد.",
+          "من الجنوب: طريق.",
+          "من الشرق: مسكن مجاور.",
+          "من الغرب: مسكن مجاور."
+        ],
+        "legal_lines": [
+          "الطبيعة القانونية:"
+        ],
+        "group_lines": [],
+        "old_marks": []
+      },
+      "rules": [
+        "Red survey extract: clip commune cadastral KML rings to the map window, draw red ConstantWidth 0.5; legend shows «حدود مخطط المسح العام».",
+        "Wadi: place «واد» between the two blue banks (color 5), rotated along the bank; never inside a house.",
+        "Paved / national road: label «طريق معبد» or «الطريق الوطني رقم NN» along the road corridor; rotate with the road.",
+        "In-progress building: ANGLE (or parcel) hatch is gray 251 scale 0.4; label «مسكن في طور الإنجاز» inside it; building ANSI31 hatch scale 0.4/0.5/0.6 as the models.",
+        "Rural / large parcel: standard scales from 1/1000 to 1/4000 fit the frame; keep levant and survey at the exact chosen standard scale; table shows ha/ar/ca for ≥1 ha."
+      ]
+    },
+    {
+      "case_id": "C8_benadja_single_clean",
+      "dossier": "6734-BEN AIDJA OUALID",
+      "title": "عقار مفرد نظيف بلا ترقيم قديم (مرجع إضافي)",
+      "category": "سكن",
+      "kind": "مسكن في طور الإنجاز",
+      "section": "2",
+      "model_path": "benchmarks/models/C8_benadja_single_clean/plan.dwg",
+      "report_path": "benchmarks/models/C8_benadja_single_clean/report.docx",
+      "export_png": "benchmarks/exports/C8_benadja_single_clean.png",
+      "model_json": "benchmarks/json/C8_benadja_single_clean_model.json",
+      "flags": {
+        "multi_group": false,
+        "group_count": 1,
+        "has_red_survey": false,
+        "has_old_number_columns": false,
+        "has_blue_old_fraction": false,
+        "diagonal_boundaries": false,
+        "wadi": true,
+        "paved_or_national_road": false,
+        "in_progress_angle": true,
+        "rural": false,
+        "old_numbered": false,
+        "old_unnumbered": false,
+        "old_matching": false,
+        "no_red_survey": true,
+        "has_red_polylines": true,
+        "hatch_angle": true
+      },
+      "styles": {
+        "green_parcel_width": 0.7,
+        "red_polylines_widths": {
+          "0.5": 1
+        },
+        "red_polyline_count": 1,
+        "hatch_styles": {
+          "ANGLE|scale=0.4|color=251": 1,
+          "ANSI31|scale=0.4|color=251": 2
+        },
+        "text_heights": [
+          1.5,
+          2.0,
+          2.5,
+          3.0,
+          3.5,
+          4.0,
+          4.5,
+          5.0,
+          7.0
+        ],
+        "text_colors": [
+          "0",
+          "1",
+          "2",
+          "256",
+          "3",
+          "7"
+        ],
+        "context_terms": {
+          "مسكن خاص": 5,
+          "ممر": 1,
+          "واد": 1,
+          "مسكن في طور الإنجاز": 1
+        },
+        "text_style_counts": {
+          "H4.5|C256|R0.0|A1": 10,
+          "H3.0|C256|R0.0|A1": 10,
+          "H3.0|C256|R6.1718|A1": 8,
+          "H3.0|C3|R0.0|A1": 5,
+          "H2.0|C7|R0.0|A2": 5,
+          "H5.0|C256|R0.0|A1": 2,
+          "H2.5|C0|R0.0|A9": 2,
+          "H1.5|C7|R0.0|A2": 2
+        },
+        "cartouche_spacing_mm": {
+          "المرجع": 32.97,
+          "الولاية": 20.22,
+          "الدائرة": 29.26,
+          "البلدية": 28.92,
+          "الطالب": 43.85,
+          "بتاريخ": 26.27,
+          "السلم": 42.8
+        }
+      },
+      "sheet_summary": {
+        "window": [
+          3514.885,
+          2383.581,
+          3904.885,
+          2660.581
+        ],
+        "entity_count": 103,
+        "layers_used": [
+          "0",
+          "C Assainissement"
+        ],
+        "line_widths": {
+          "1.0": 4,
+          "0.0": 39,
+          "0.5": 4,
+          "0.7": 1
+        },
+        "cartouche": {
+          "المرجع": {
+            "label": "المرجع:",
+            "label_pos": [
+              3882.64,
+              2630.7
+            ],
+            "value": "2026 /6734",
+            "value_pos": [
+              3849.69,
+              2629.76
+            ],
+            "distance_mm": 32.97
+          },
+          "الولاية": {
+            "label": "الولاية:",
+            "label_pos": [
+              3881.56,
+              2612.85
+            ],
+            "value": "سطيف",
+            "value_pos": [
+              3861.34,
+              2612.85
+            ],
+            "distance_mm": 20.22
+          },
+          "الدائرة": {
+            "label": "الدائرة:",
+            "label_pos": [
+              3882.63,
+              2592.83
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              3853.37,
+              2592.72
+            ],
+            "distance_mm": 29.26
+          },
+          "البلدية": {
+            "label": "البلدية:",
+            "label_pos": [
+              3879.08,
+              2574.21
+            ],
+            "value": "عين ولمان",
+            "value_pos": [
+              3850.17,
+              2574.3
+            ],
+            "distance_mm": 28.92
+          },
+          "الطالب": {
+            "label": "الطالب :",
+            "label_pos": [
+              3880.17,
+              2557.03
+            ],
+            "value": "بن عيجة الوليد",
+            "value_pos": [
+              3836.32,
+              2557.16
+            ],
+            "distance_mm": 43.85
+          },
+          "بتاريخ": {
+            "label": "بتاريخ:",
+            "label_pos": [
+              3885.82,
+              2389.99
+            ],
+            "value": "2026/12/10",
+            "value_pos": [
+              3859.55,
+              2389.68
+            ],
+            "distance_mm": 26.27
+          },
+          "السلم": {
+            "label": "السلم:1/750",
+            "label_pos": [
+              3551.87,
+              2387.78
+            ],
+            "value": "حدود الرفع الطبوغرافي",
+            "value_pos": [
+              3539.99,
+              2428.9
+            ],
+            "distance_mm": 42.8
+          }
+        },
+        "legend": [
+          {
+            "text": "مطابقة الرفع الطبوغرافي على مخطط المسح العام لبلدية عين ولمان",
+            "pos": [
+              3559.79,
+              2651.39
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 5.0,
+            "rot": 0.0
+          },
+          {
+            "text": "حدود الرفع الطبوغرافي",
+            "pos": [
+              3539.99,
+              2428.9
+            ],
+            "layer": "0",
+            "color": 256,
+            "h": 3.0,
+            "rot": 0.0
+          }
+        ],
+        "table_texts": [
+          {
+            "text": "المساحة",
+            "pos": [
+              3679.97,
+              2440.49
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "اللون",
+            "pos": [
+              3659.09,
+              2440.66
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "20",
+            "pos": [
+              3726.21,
+              2429.88
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "27 جزء",
+            "pos": [
+              3703.48,
+              2429.82
+            ],
+            "h": 3.0,
+            "color": 3,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم",
+            "pos": [
+              3723.02,
+              2440.66
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "2",
+            "pos": [
+              3676.48,
+              2440.25
+            ],
+            "h": 1.5,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "270.00",
+            "pos": [
+              3679.36,
+              2429.71
+            ],
+            "h": 3.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 1
+          },
+          {
+            "text": "القسم: 20",
+            "pos": [
+              3550.24,
+              2637.16
+            ],
+            "h": 4.0,
+            "color": 256,
+            "rot": 0.0,
+            "att": 3
+          },
+          {
+            "text": "562",
+            "pos": [
+              3691.28,
+              2393.73
+            ],
+            "h": 2.0,
+            "color": 7,
+            "rot": 0.0,
+            "att": 2
+          },
+          {
+            "text": "27",
+            "pos": [
+              3656.77,
+              2497.86
+            ],
+            "h": 3.0,
+            "color": 3,
+            "rot": 0.0,
+            "att": 1
+          }
+        ],
+        "rasters": [
+          {
+            "file": "C:\\Users\\Bill\\Desktop\\6734-BEN AIDJA OUALID\\GG.jpg",
+            "bb": {
+              "min": [
+                3804.885,
+                2432.911
+              ],
+              "max": [
+                3904.885,
+                2519.492
+              ]
+            },
+            "size": null
+          }
+        ]
+      },
+      "word_shape": {
+        "paragraph_count": 25,
+        "tables": 0,
+        "has_docs_heading": false,
+        "boundary_lines": [
+          "من الشمال: فائض من مجموعة ملكية رقم 27، قسم 20.",
+          "من الجنوب: مسكن في طور الإنجاز.",
+          "من الشرق: فائض من مجموعة ملكية رقم 27، قسم 20.",
+          "من الغرب: ممر."
+        ],
+        "legal_lines": [
+          "الطبيعة القانونية:"
+        ],
+        "group_lines": [],
+        "old_marks": []
+      },
+      "rules": [
+        "No red survey extract inside the frame: do NOT show the red «حدود مسح الأراضي» legend entry; only the levant / parcel outline.",
+        "Wadi: place «واد» between the two blue banks (color 5), rotated along the bank; never inside a house.",
+        "In-progress building: ANGLE (or parcel) hatch is gray 251 scale 0.4; label «مسكن في طور الإنجاز» inside it; building ANSI31 hatch scale 0.4/0.5/0.6 as the models."
+      ]
     }
   ]
 }

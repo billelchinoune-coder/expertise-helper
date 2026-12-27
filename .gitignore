@@ -17,3 +17,6 @@ data/*
 !data/plan_lessons.json
 !data/communes.json
 templates/*.bak
+
+# Large local regression inputs/outputs (tests stay reproducible via benchmarks/tools)
+benchmarks/tests/

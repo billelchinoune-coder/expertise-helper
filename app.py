@@ -1445,6 +1445,24 @@ class Handler(BaseHTTPRequestHandler):
                             pass
         except Exception as ex:
             app_log("geo/cad astro autofill err " + repr(ex))
+        # never leave the report with an empty year / legal / total area when the cadastre record is known
+        try:
+            if not str(F.get("year") or "").strip():
+                F["year"] = time.strftime("%Y")
+            _sec1 = str(F.get("section") or "").strip()
+            _grp1 = str(F.get("group") or "").strip()
+            if _sec1 and _grp1 and not str(F.get("legal") or "").strip():
+                _gc1 = core.candidate_from_md(co, int(re.sub(r"\D", "", _sec1) or 0),
+                                              int(re.sub(r"\D", "", _grp1) or 0), F.get("area"))
+                if _gc1:
+                    if _gc1.get("legal"):
+                        F["legal"] = _gc1["legal"]
+            if F.get("legal") and not str(F.get("total_area") or "").strip():
+                _mta = re.search(r"مساحتها الإجمالية\s+(.+?)\s*(?:و هي|وهي|و\s|\.$|$)", str(F.get("legal")), re.S)
+                if _mta:
+                    F["total_area"] = _mta.group(1).strip().rstrip(".")
+        except Exception as ex:
+            app_log("legal/year autofill err " + repr(ex))
 
         # ---- automatic old-plan number lookup (do not make the user type it)
         old_lookup_info = None
@@ -1497,6 +1515,8 @@ class Handler(BaseHTTPRequestHandler):
         out_docx = None
         if tpl:
             F2 = dict(F)
+            if not str(F2.get("year") or "").strip():
+                F2["year"] = time.strftime("%Y")
             # applicant name must always be Arabic in the report (convert Latin folder names)
             _dn = (F2.get("demandeur") or "").strip()
             if _dn and re.search(r"[A-Za-z]", _dn):

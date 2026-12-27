@@ -1,0 +1,74 @@
+[
+  {
+    "id": "C1_koussa_single_no_red",
+    "description": "عقار مفرد (كوسة صالح) — بدون حدود مسح حمراء داخل الإطار",
+    "category": "سكن",
+    "source_dwg": "C:/Users/Bill/Desktop/6765-KOUSSA SALEH/PV.dwg",
+    "source_docx": "C:/Users/Bill/Desktop/6765-KOUSSA SALEH/pv.docx",
+    "plan": "models/C1_koussa_single_no_red/plan.dwg",
+    "report": "models/C1_koussa_single_no_red/report.docx"
+  },
+  {
+    "id": "C2_harrag_red_survey",
+    "description": "عقار مفرد بخطوط حدود مخطط المسح العام الحمراء داخل الإطار",
+    "category": "سكن",
+    "source_dwg": "D:/arch/AIN OULMENE/سكن/6540-HARRAG MED TAYEB/Dessin1.dwg",
+    "source_docx": "D:/arch/AIN OULMENE/سكن/6540-HARRAG MED TAYEB/word/pv.docx",
+    "plan": "models/C2_harrag_red_survey/plan.dwg",
+    "report": "models/C2_harrag_red_survey/report.docx"
+  },
+  {
+    "id": "C3_haddad_multi_group",
+    "description": "سكن على مجموعتي ملكية 01 و12 — جدول متعدد الصفوف",
+    "category": "سكن مقسم إلى أكثر من مجموعة ملكية",
+    "source_dwg": "D:/arch/AIN OULMENE/سكن مقسم إلى أكثر من مجموعة ملكية/3203-HADDAD BOUBAKER/Dessin2.dwg",
+    "source_docx": "D:/arch/AIN OULMENE/سكن مقسم إلى أكثر من مجموعة ملكية/3203-HADDAD BOUBAKER/pv.docx",
+    "plan": "models/C3_haddad_multi_group/plan.dwg",
+    "report": "models/C3_haddad_multi_group/report.docx"
+  },
+  {
+    "id": "C4_mellizi_old_numbered_rural",
+    "description": "قطعة أرض ريفية بترقيم قديم/تحقيق جزئي — أعمدة زرقاء وكسور زرقاء 13/26/28",
+    "category": "قطعة أرض",
+    "source_dwg": "D:/arch/AIN LAHDJER/قطعة أرض/4032-MELLIZI ABDELKADER/pv.dwg",
+    "source_docx": "D:/arch/AIN LAHDJER/قطعة أرض/4032-MELLIZI ABDELKADER/word/pv.docx",
+    "plan": "models/C4_mellizi_old_numbered_rural/plan.dwg",
+    "report": "models/C4_mellizi_old_numbered_rural/report.docx"
+  },
+  {
+    "id": "C5_gomri_old_unnumbered",
+    "description": "عقار بترقيم قديم غير مرقم (عرش) — إقليم سكرين",
+    "category": "سكن",
+    "source_dwg": "D:/arch/SALEH BEY/سكن/6009-GOMRI SAID/Dessin1.dwg",
+    "source_docx": "D:/arch/SALEH BEY/سكن/6009-GOMRI SAID/pv-said.docx",
+    "plan": "models/C5_gomri_old_unnumbered/plan.dwg",
+    "report": "models/C5_gomri_old_unnumbered/report.docx"
+  },
+  {
+    "id": "C6_hechaichi_diagonal",
+    "description": "عقار مائل/قطري NW/NE/SE/SW",
+    "category": "سكن",
+    "source_dwg": "D:/arch/AIN OULMENE/سكن/5580-HECHAICHI MOURAD/Dessin1.dwg",
+    "source_docx": "D:/arch/AIN OULMENE/سكن/5580-HECHAICHI MOURAD/expertise FOUHAN.docx",
+    "plan": "models/C6_hechaichi_diagonal/plan.dwg",
+    "report": "models/C6_hechaichi_diagonal/report.docx"
+  },
+  {
+    "id": "C7_beyahia_wadi_angle",
+    "description": "عقار مجاور لواد وطريق معبد/وطني — مسكن في طور الإنجاز (تهشير ANGLE)",
+    "category": "سكن",
+    "source_dwg": "C:/Users/Bill/Desktop/6710-BENYAHIA NOUREDDINE/PV.dwg",
+    "source_docx": "C:/Users/Bill/Desktop/6710-BENYAHIA NOUREDDINE/pv.docx",
+    "plan": "models/C7_beyahia_wadi_angle/plan.dwg",
+    "report": "models/C7_beyahia_wadi_angle/report.docx"
+  },
+  {
+    "id": "C8_benadja_single_clean",
+    "description": "عقار مفرد نظيف بلا ترقيم قديم (مرجع إضافي)",
+    "category": "سكن",
+    "source_dwg": "D:/arch/AIN OULMENE/سكن/6734-BEN AIDJA OUALID/Dessin1.dwg",
+    "source_docx": "D:/arch/AIN OULMENE/سكن/6734-BEN AIDJA OUALID/expertise BELKHAM MBAREK.docx",
+    "plan": "models/C8_benadja_single_clean/plan.dwg",
+    "report": "models/C8_benadja_single_clean/report.docx"
+  }
+]

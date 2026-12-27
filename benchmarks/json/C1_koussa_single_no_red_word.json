@@ -1,0 +1,1197 @@
+{
+ "path": "C:/Users/Bill/Desktop/_expertise_app/benchmarks/models/C1_koussa_single_no_red/report.docx",
+ "paragraphs": [
+  {
+   "text": "المرجع: 6765 / 2026.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "المرجع:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": "6765",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " / 2026.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "الولاية: سطيف.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "الولاية:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " سطيف.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "الدائرة: عين ولمان.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "الدائرة:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " عين ولمان.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "البلدية: عين ولمان.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "البلدية:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " عين ولمان.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "الطالب: كوسة صالح.",
+   "style": "Normal",
+   "alignment": null,
+   "runs": [
+    {
+     "text": "الطالب:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    },
+    {
+     "text": " كوسة صالح.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 20.0,
+     "name": "Traditional Arabic",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "التقريــــــر",
+   "style": "Normal",
+   "alignment": "CENTER (1)",
+   "runs": [
+    {
+     "text": "التقريــــــر",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 28.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "تمهيد: ",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "تمهيد",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ": ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 24.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "نحن بن جدية يونس، مهـنـدس خبير عقاري، مسجل بلائحة هيئة المهندسين الخبراء العقاريين تحت رقم 562  الكائن مكتبنا بـ حي 20 مسكن اجتماعي تساهمي، عين ولمان، ولاية سطيف.",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "نحن ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "بن جدية يونس،",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " مهـنـدس خبير عقاري، مسجل بلائحة هيئة المهندسين الخبراء العقاريين",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " تحت رقم 562 ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " الكائن مكتبنا بـ ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "حي 20 مسكن اجتماعي تساهمي",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، عين ولمان، ولاية سطيف.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "استلام الملف:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "استلام الملف",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "عام ألفين و ستة و عشرين و في العاشر من شهر ديسمبر، تقدم  إلى مكتبنا السيد كوسة صالح المولود بتاريخ      17 أوت 1992 بـسطيف، الحامل لجواز السفر رقم 319002088 الصادر بتاريخ 18 ماي 2025 عن بلدية عين ولمان و كلفنا بإعداد تقرير خبرة للعقار المبين أسفله.",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "عام ألفين و ستة و عشرين و في العاشر من شهر ديسمبر، تقدم  إلى مكتبنا السيد كوسة صالح المولود بتاريخ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "     ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " 17 أوت 1992 بـسطيف، الحامل لجواز السفر رقم 319002088 الصادر بتاريخ 18 ماي 2025 عن بلدية عين ولمان و كلفنا بإعداد تقرير خبرة للعقار المبين أسفله.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "المعاينة الميدانية:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "المعاينة الميدانية",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "في العشرين من نفس الشهر انتقلنا رفقة الطالب إلى العقار المعني المتواجد ببلدية و دائرة عين ولمان، ولاية سطيف و قمنا بعملية الرفع الطبوغرافي.",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "في العشرين من نفس الشهر ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "انتقلنا رفقة الطالب إلى العقار المعني المتواجد ببلدية و دائرة عين ولمان، ولاية سطيف و قمنا بعملية الرفع الطبوغرافي.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "التعيين:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "التعيين",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "يتمثل العقار في مسكن، يقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحته حسب الرفع الطبوغرافي       155.00 م2 و المشار إليه باللون الأخضر على المخطط المرفق، تابع لقطعة أكبر تحمل مجموعة ملكية رقم 50، قسم 16 على مخطط المسح العام مساحتها الإجمالية 39 هكتار 64 آر 25 سآر، وعلى المخطط القديم لدوار لفريقات يقع ضمن القطعة الحاملة للرقم 03 من التحقيق الجزئي 6009.",
+   "style": "Normal",
+   "alignment": "JUSTIFY_LOW (8)",
+   "runs": [
+    {
+     "text": "يتمثل العقار في مسكن، يقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحته حسب الرفع الطبوغرافي",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "      ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "155.00 م",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "2",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " و المشار إليه باللون الأخضر على المخطط المرفق، تابع لقطعة أكبر تحمل مجموعة ملكية رقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "50",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، قسم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "16",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " على مخطط المسح العام مساحتها الإجمالية ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "39 هكتار",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "64 آر",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "25 سآر",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، وعلى المخطط القديم لدوار لفريقات يقع ضمن القطعة الحاملة للرقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "03",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " من التحقيق الجزئي ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "6009",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ".",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "الموقع و الحدود:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "الموقع و الحدود",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    },
+    {
+     "text": ":",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "يتواجد العقار ببلدية و دائرة عين ولمان، ولاية سطيف و هو محدد كالآتي:",
+   "style": "Normal",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "يتواجد العقار ببلدية و دائرة عين ولمان، ولاية سطيف و هو محدد كالآتي:",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الشمال: فائض من مجموعة ملكية رقم 50، قسم 16.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من الشمال:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "فائض من مجموعة ملكية رقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "50",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، قسم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "16",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ".",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الجنوب: فائض من مجموعة ملكية رقم 50، قسم 16.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من الجنوب:",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "فائض من مجموعة ملكية رقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "50",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، قسم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "16",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ".",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الشرق: ممر.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من ",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "الشرق",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ":",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ممر.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "من الغرب: فائض من مجموعة ملكية رقم 50، قسم 16.",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "من ",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "الغرب",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ":",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "فائض من مجموعة ملكية رقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "50",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، قسم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "16",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ".",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "الطبيعة القانونية:",
+   "style": "List Paragraph",
+   "alignment": "JUSTIFY (3)",
+   "runs": [
+    {
+     "text": "الطبيعة القانونية:",
+     "bold": null,
+     "italic": null,
+     "underline": true,
+     "size": 17.0,
+     "name": "Andalus",
+     "color": null
+    }
+   ]
+  },
+  {
+   "text": "مجموعة ملكية رقم 50، قسم 16 لبلدية عين ولمان مساحتها الإجمالية 39 هكتار 64 آر 25 سآر و هي مدونة لدى مصالح مسح الأراضي باسم السيد كوسة أحمد ومن معه.",
+   "style": "Normal",
+   "alignment": "JUSTIFY_LOW (8)",
+   "runs": [
+    {
+     "text": "مجموعة ملكية رقم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "50",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "، قسم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "16",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " لبلدية عين ولمان مساحتها الإجمالية ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "39 هكتار",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "64 آر",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "25 سآر",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " و هي مدونة لدى مصالح مسح الأراضي باسم ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "السيد ",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "كوسة أحمد ومن معه",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": ".",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "اعتبارا أن مهمة إعداد الخبرة قد تمت، قمنا بتحرير هذا التقرير و ألحقنا به مخطط توضيحي لاستعماله في إطار ما يسمح به القانون.\t\t",
+   "style": "Normal",
+   "alignment": "JUSTIFY_LOW (8)",
+   "runs": [
+    {
+     "text": "اعتبارا",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " أن مهمة إعداد ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "الخبرة ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "قد تمت، قمنا بتحرير هذا التقرير ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "و",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": " ألحقنا به مخطط توضيحي لاستعماله في إطار ما يسمح به القانون.",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 16.0,
+     "name": "Traditional Arabic",
+     "color": "333333"
+    },
+    {
+     "text": "\t",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 13.0,
+     "name": "Arial",
+     "color": "333333"
+    },
+    {
+     "text": "\t",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 13.0,
+     "name": "Arial",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "حرر بتاريخ: 27 ديسمبر 2026",
+   "style": "Normal",
+   "alignment": "RIGHT (2)",
+   "runs": [
+    {
+     "text": "حرر بتاريخ: ",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 14.0,
+     "name": "Arial",
+     "color": "333333"
+    },
+    {
+     "text": "27 ديسمبر 2026",
+     "bold": null,
+     "italic": null,
+     "underline": false,
+     "size": 14.0,
+     "name": "Arial",
+     "color": "333333"
+    }
+   ]
+  },
+  {
+   "text": "   المهندس الخبير العقاري",
+   "style": "Normal",
+   "alignment": "RIGHT (2)",
+   "runs": [
+    {
+     "text": "   المهندس الخبير العقاري",
+     "bold": true,
+     "italic": null,
+     "underline": false,
+     "size": 18.0,
+     "name": "Arial",
+     "color": "333333"
+    }
+   ]
+  }
+ ],
+ "tables": [],
+ "sections": [
+  {
+   "width_mm": 210.0,
+   "height_mm": 297.0,
+   "orientation": "PORTRAIT (0)",
+   "margins_mm": [
+    20.0,
+    25.0,
+    20.0,
+    20.0
+   ]
+  }
+ ],
+ "headers": [],
+ "footers": [],
+ "inline_shapes": 0,
+ "detected": {
+  "has_docs_heading": false,
+  "boundary_lines": [
+   "من الشمال: فائض من مجموعة ملكية رقم 50، قسم 16.",
+   "من الجنوب: فائض من مجموعة ملكية رقم 50، قسم 16.",
+   "من الشرق: ممر.",
+   "من الغرب: فائض من مجموعة ملكية رقم 50، قسم 16."
+  ],
+  "legal_lines": [
+   "الطبيعة القانونية:"
+  ],
+  "designation": "يتمثل العقار في مسكن، يقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحته حسب الرفع الطبوغرافي       155.00 م2 و المشار إليه باللون الأخضر على المخطط المرفق، تابع لقطعة أكبر تحمل مجموعة ملكية رقم 50، قسم 16 على مخطط المسح العام مساحتها الإجمالية 39 هكتار 64 آر 25 سآر، وعلى المخطط القديم لدوار لفريقات يقع ضمن القطعة الحاملة للرقم 03 من التحقيق الجزئي 6009.",
+  "old_marks": [
+   "يتمثل العقار في مسكن، يقع ببلدية و دائرة عين ولمان، ولاية سطيف، مساحته حسب الرفع الطبوغرافي       155.00 م2 و المشار إليه باللون الأخضر على المخطط المرفق، تابع لقطعة أكبر تحمل مجموعة ملكية رقم 50، قسم 16 على مخطط المسح العام مساحتها الإجمالية 39 هكتار 64 آر 25 سآر، وعلى المخطط القديم لدوار لفريقات يقع ضمن القطعة الحاملة للرقم 03 من التحقيق الجزئي 6009."
+  ],
+  "group_bullets": [
+   "مجموعة ملكية رقم 50، قسم 16 لبلدية عين ولمان مساحتها الإجمالية 39 هكتار 64 آر 25 سآر و هي مدونة لدى مصالح مسح الأراضي باسم السيد كوسة أحمد ومن معه."
+  ]
+ }
+}

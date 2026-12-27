@@ -9,6 +9,120 @@ TPL_DIR = os.path.join(APP_DIR, "templates")
 os.makedirs(TPL_DIR, exist_ok=True)
 SHEET_BASE = os.path.join(TPL_DIR, "sheet_base.dwg")
 
+# ---------------------------------------------------------------------------
+# Multi-case reference model book (data/plan_lessons.json built from benchmarks/)
+# ---------------------------------------------------------------------------
+_LESSONS_CACHE = None
+_ACTIVE_CASE = None
+
+
+def load_plan_lessons(force=False):
+    global _LESSONS_CACHE
+    if _LESSONS_CACHE is not None and not force:
+        return _LESSONS_CACHE
+    import json as _json
+    p = os.path.join(APP_DIR, "data", "plan_lessons.json")
+    try:
+        _LESSONS_CACHE = _json.load(open(p, "r", encoding="utf-8"))
+    except Exception:
+        _LESSONS_CACHE = {"cases": [], "labels": {}, "styles": {}}
+    return _LESSONS_CACHE
+
+
+def select_closest_model(F, info=None):
+    """Pick the closest benchmark reference case for this dossier.
+
+    Flags are derived from the form data (groups, old-plan option, kind, boundaries,
+    area) and scored against every case's extracted traits.  The chosen case drives
+    labels/hatch styling and is recorded in F['_model_case'] for audits.
+    """
+    global _ACTIVE_CASE
+    L = load_plan_lessons()
+    cases = L.get("cases") or []
+    if not cases:
+        _ACTIVE_CASE = None
+        return None
+    F = F or {}
+    try:
+        groups = F.get("groups") or []
+        gcount = len(groups) if groups else 1
+    except Exception:
+        gcount = 1
+    old_case = str(F.get("old_case") or "").strip().lower()
+    old_enabled = bool(F.get("old_enabled")) or old_case in ("numbered", "unnumbered", "two") or \
+        bool(F.get("old_num") or F.get("old_num2")) or ("مطابقة المخطط القديم" in str(F.get("type") or ""))
+    old_unnumbered = (old_case == "unnumbered") or bool(F.get("old_unnumbered"))
+    old_num = str(F.get("old_num") or "").strip()
+    bnd = F.get("boundaries") or {}
+    bkeys = set(str(k).upper() for k in bnd.keys())
+    diag = bool(bkeys & {"NW", "NE", "SE", "SW"}) and not (bkeys & {"N", "S", "E", "W"})
+    btxt = " ".join(str(v or "") for v in bnd.values())
+    kind = str(F.get("kind") or F.get("detected_kind") or F.get("designation") or "")
+    try:
+        area = float(str(F.get("area") or 0).replace(",", "."))
+    except Exception:
+        area = 0.0
+    wadi = ("واد" in btxt) or ("واد" in str(F.get("designation") or ""))
+    paved = any(k in btxt for k in ("طريق معبد", "وطني", "شارع")) or ("طريق معبد" in kind)
+    in_progress = ("في طور الإنجاز" in kind) or bool(F.get("in_progress"))
+    rural = area >= 10000.0 or bool(F.get("rural")) or ("قطعة أرض" in kind and area >= 5000.0)
+    old_matching = ("مطابقة" in str(F.get("type") or "")) or bool(F.get("old_matching"))
+    multi = gcount >= 2
+    wanted = {
+        "multi_group": multi, "old_unnumbered": old_unnumbered,
+        "old_numbered": old_enabled and not old_unnumbered, "old_number_columns": old_enabled and not old_unnumbered,
+        "old_matching": old_matching, "diagonal_boundaries": diag, "wadi": wadi,
+        "paved_or_national_road": paved, "in_progress_angle": in_progress, "rural": rural,
+    }
+    wts = {"multi_group": 8, "old_unnumbered": 9, "old_numbered": 6, "old_number_columns": 2,
+           "old_matching": 3, "diagonal_boundaries": 9, "wadi": 5, "paved_or_national_road": 3,
+           "in_progress_angle": 5, "rural": 4}
+    best, best_score = None, None
+    for c in cases:
+        fl = c.get("flags") or {}
+        s = 0
+        for k, want in wanted.items():
+            if not want:
+                continue
+            if k == "old_numbered" and old_unnumbered:
+                continue
+            if fl.get(k):
+                s += wts.get(k, 2)
+            elif k in ("multi_group", "diagonal_boundaries", "old_unnumbered"):
+                s -= 4
+        # clean single default (no multi / old / diagonal)
+        if not multi and not old_enabled and not diag and not wadi and not in_progress:
+            if (fl.get("group_count") or 1) == 1 and not fl.get("old_unnumbered"):
+                s += 2
+            if c.get("case_id") in ("C8_benadja_single_clean", "C3_haddad_multi_group"):
+                s += 1
+        if best_score is None or s > best_score:
+            best, best_score = c, s
+    _ACTIVE_CASE = best
+    try:
+        F["_model_case"] = (best or {}).get("case_id")
+    except Exception:
+        pass
+    print("cadplan closest model: %s (score %s) -> %s" % ((best or {}).get("case_id"), best_score,
+          (best or {}).get("export_png")), flush=True)
+    return best
+
+
+def _lesson_hatch_scale(default=0.4):
+    try:
+        c = _ACTIVE_CASE or {}
+        hs = (c.get("styles") or {}).get("hatch_styles") or {}
+        for k in hs:
+            if str(k).startswith("ANSI31"):
+                for part in str(k).split("|"):
+                    if part.startswith("scale="):
+                        v = float(part.split("=", 1)[1])
+                        if 0.1 <= v <= 2.0:
+                            return v
+    except Exception:
+        pass
+    return default
+
 # 6703 model sheet geometry (mm, 1:1 A3)
 SHEET = (2749.3, 1795.7, 3139.3, 2072.7)
 WINDOW = (2759.3, 1811.0, 3029.9, 2041.9)          # big map window frame
@@ -514,44 +628,133 @@ def _place_red_numbers_near_parcel(doc, ms, ins, scale, info, F, max_n=3):
                 tw = 3.0; th = 3.0
             try: t0.Delete()
             except Exception: pass
-            placed = False
-            for dist in range(4, 201, 3):
-                x0 = px0 - dist; x1 = px1 + dist; y0 = py0 - dist; y1 = py1 + dist
-                pts = []
-                n = max(2, int((x1 - x0) / 3.0))
-                for k in range(n + 1):
-                    x = x0 + (x1 - x0) * k / n
-                    pts.append((x, y0)); pts.append((x, y1))
-                m = max(2, int((y1 - y0) / 3.0))
-                for k in range(1, m):
-                    y = y0 + (y1 - y0) * k / m
-                    pts.append((x0, y)); pts.append((x1, y))
-                for (cx, cy) in pts:
-                    if not (WINDOW[0] + 4 < cx < WINDOW[2] - 4 and WINDOW[1] + 4 < cy < WINDOW[3] - 4):
-                        continue
-                    rect = (cx - tw / 2.0, cy - th / 2.0, cx + tw / 2.0, cy + th / 2.0)
-                    rb = box(rect[0] - 0.4, rect[1] - 0.4, rect[2] + 0.4, rect[3] + 0.4)
-                    try:
-                        if any(rb.intersects(g) for g in obst):
-                            continue
-                    except Exception:
-                        pass
-                    if any(_rects_overlap(rect, o) for o in occupied):
-                        continue
-                    if any(math.hypot(cx - q[0], cy - q[1]) < 16.0 for q in chosen):
-                        continue
-                    t = _add_mtext(ms, cx, cy, txt, 3.0, 10.0, color_code=1, att=5)
-                    if not t:
-                        continue
-                    _place_center(doc, t, cx, cy)
-                    chosen.append((cx, cy))
-                    occupied.append((rect[0] - 0.8, rect[1] - 0.8, rect[2] + 0.8, rect[3] + 0.8))
-                    placed = True
-                    break
-                if placed:
-                    break
+            # office models (Koussa 50, Benadja 27): a large single-group parcel carries
+            # its red group number 3× in free white space away from hatches/labels.
+            copies = 3 if len(labels) == 1 else 1
+            pref_dirs = [(0, -1), (-1, 0), (0, 1), (1, 0)]
+            for _copy in range(copies):
+                placed = False
+                pdx, pdy = pref_dirs[_copy % len(pref_dirs)]
+                for _strict in (True, False):
+                    for dist in range(4, 201, 3):
+                        x0 = px0 - dist; x1 = px1 + dist; y0 = py0 - dist; y1 = py1 + dist
+                        pts = []
+                        n = max(2, int((x1 - x0) / 3.0))
+                        for k in range(n + 1):
+                            x = x0 + (x1 - x0) * k / n
+                            pts.append((x, y0)); pts.append((x, y1))
+                        m = max(2, int((y1 - y0) / 3.0))
+                        for k in range(1, m):
+                            y = y0 + (y1 - y0) * k / m
+                            pts.append((x0, y)); pts.append((x1, y))
+                        for (cx, cy) in pts:
+                            if not (WINDOW[0] + 4 < cx < WINDOW[2] - 4 and WINDOW[1] + 4 < cy < WINDOW[3] - 4):
+                                continue
+                            if _strict and copies > 1:
+                                if (cx - (px0 + px1) / 2.0) * pdx + (cy - (py0 + py1) / 2.0) * pdy <= 0:
+                                    continue
+                            rect = (cx - tw / 2.0, cy - th / 2.0, cx + tw / 2.0, cy + th / 2.0)
+                            rb = box(rect[0] - 0.4, rect[1] - 0.4, rect[2] + 0.4, rect[3] + 0.4)
+                            try:
+                                if any(rb.intersects(g) for g in obst):
+                                    continue
+                            except Exception:
+                                pass
+                            if any(_rects_overlap(rect, o) for o in occupied):
+                                continue
+                            if any(math.hypot(cx - q[0], cy - q[1]) < 16.0 for q in chosen):
+                                continue
+                            t = _add_mtext(ms, cx, cy, txt, 3.0, 10.0, color_code=1, att=5)
+                            if not t:
+                                continue
+                            _place_center(doc, t, cx, cy)
+                            chosen.append((cx, cy))
+                            occupied.append((rect[0] - 0.8, rect[1] - 0.8, rect[2] + 0.8, rect[3] + 0.8))
+                            placed = True
+                            break
+                        if placed:
+                            break
+                    if placed:
+                        break
     except Exception as ex:
         print("red numbers err", ex)
+
+
+def _survey_red_count(ms):
+    """Count red survey lines actually drawn inside the map window (ConstantWidth ~0.5)."""
+    n = 0
+    try:
+        for i in range(ms.Count):
+            try:
+                e = ms.Item(i)
+                if e.ObjectName not in ("AcDbPolyline", "AcDb2dPolyline", "AcDbLine"):
+                    continue
+                if int(e.Color) != 1:
+                    continue
+                try:
+                    cw = float(e.ConstantWidth)
+                except Exception:
+                    cw = 0.0
+                if not (0.35 <= cw <= 0.62):
+                    continue
+                bb = _ent_bbox(e)
+                if not bb:
+                    continue
+                if bb[2] < WINDOW[0] or bb[0] > WINDOW[2] or bb[3] < WINDOW[1] or bb[1] > WINDOW[3]:
+                    continue
+                n += 1
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return n
+
+
+def _sync_survey_legend_and_colors(doc, ms):
+    """Checklist: legend shows «حدود مسح الأراضي/المخطط العام» ONLY when red survey
+    lines are really inside the frame; stray cyan/yellow/magenta levant lines are
+    turned white like the models."""
+    try:
+        has_survey = _survey_red_count(ms) > 0
+        dels = []
+        for i in range(ms.Count):
+            try:
+                e = ms.Item(i)
+                if e.ObjectName != "AcDbMText":
+                    continue
+                t = plain(e.TextString)
+                if ("حدود" in t) and ("مسح" in t) and ("الرفع" not in t and "الطبوغرافي" not in t):
+                    if not has_survey:
+                        dels.append(e)
+            except Exception:
+                pass
+        for e in dels:
+            try:
+                e.Delete()
+            except Exception:
+                pass
+        if dels:
+            print("legend synced: removed %d red-survey legend item(s), red survey lines=%d" % (len(dels), _survey_red_count(ms)), flush=True)
+        # neutralise leftover raw levant neon colours inside the map window
+        for i in range(ms.Count):
+            try:
+                e = ms.Item(i)
+                if e.ObjectName not in ("AcDbPolyline", "AcDb2dPolyline", "AcDbLine"):
+                    continue
+                c = int(e.Color)
+                if c not in (2, 4, 6):
+                    continue
+                bb = _ent_bbox(e)
+                if not bb:
+                    continue
+                if bb[2] < SHEET[0] or bb[0] > SHEET[2] or bb[3] < SHEET[1] or bb[1] > SHEET[3]:
+                    continue
+                e.Color = 7
+            except Exception:
+                pass
+    except Exception as ex:
+        print("legend sync err", repr(ex))
+
 
 def _add_boundary_labels(doc, ms, ins, scale, info, F, cad_nb=None):
     """Like the models: parcel green label inside; NO boundary text on the AutoCAD plan;
@@ -1064,7 +1267,9 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                         py_ = ins[1] + scale * my_ + ny_ * 9.0
                         px_ = min(max(px_, WINDOW[0] + 14), WINDOW[2] - 14)
                         py_ = min(max(py_, 1860.0), WINDOW[3] - 8)
-                        place_force(str(bnd_chk.get(bk)).strip(), px_, py_, 3.0, 22.8, rot=0.0)
+                        _btxt = str(bnd_chk.get(bk)).strip()
+                        if not place_force(_btxt, px_, py_, 3.0, 22.8, rot=0.0) and "معبد" in _btxt:
+                            place_force("طريق", px_, py_, 3.0, 22.8, rot=0.0)
                     return
 
         except Exception as ex:
@@ -2240,7 +2445,7 @@ def _style_entities(ents, box, tol, color_code=3, drop_frame_area=None, parcel_a
                 except Exception:
                     pass
                 try:
-                    e.PatternScale = 0.4
+                    e.PatternScale = _lesson_hatch_scale(0.4)
                 except Exception:
                     pass
             elif on in ("CvDbPLPoint", "AcDbPoint"):
@@ -3375,6 +3580,10 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
     """Create filled A3 plan from the model template: levant + red cadastral overlay + table + site photo."""
     if not os.path.exists(SHEET_BASE):
         raise RuntimeError("sheet template missing: " + SHEET_BASE)
+    try:
+        select_closest_model(F)
+    except Exception as ex:
+        print("select_closest_model failed:", repr(ex), flush=True)
     os.makedirs(os.path.dirname(out_dwg), exist_ok=True)
     acad = attach()
     target = os.path.normcase(os.path.abspath(out_dwg))
@@ -3568,6 +3777,24 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
             except Exception as ex:
                 print("crop err", ex)
             ms.AddRaster(site_img, VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, [INSET[0], INSET[1], 0.0]), bw, 0.0)
+            # keep the red «موقع العقار» title fully visible above the photo (office checklist)
+            try:
+                for _ti in range(ms.Count):
+                    _te = ms.Item(_ti)
+                    if _te.ObjectName not in ("AcDbMText", "AcDbText"):
+                        continue
+                    if "موقع العقار" not in plain(str(_te.TextString)):
+                        continue
+                    mn, mx = _te.GetBoundingBox()
+                    if float(mn[1]) < INSET[3] + 0.8:
+                        ip = _te.InsertionPoint
+                        _th = float(mx[1]) - float(mn[1])
+                        _newy = INSET[3] + 1.0 + max(_th, 3.5)
+                        _te.InsertionPoint = VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8,
+                                                     [float(ip[0]), _newy, float(ip[2]) if len(ip) > 2 else 0.0])
+                    break
+            except Exception as ex:
+                print("site title fix err", ex)
             pts = info.get("site_pts")
             if pts and len(pts) > 2:
                 flat = []
@@ -3707,6 +3934,8 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         except Exception:
             pass
 
+    # legend must mirror reality (red survey lines) + neon levant colours -> white
+    _sync_survey_legend_and_colors(doc, ms)
     # final hygiene: drop leftover template/source junk (Bor & cotation layers and stray
     # block references from the old sheet) and anything lying far outside the sheet/reference
     # area — these used to bloat model extents so ZOOM EXTENTS showed a tiny sheet with random
