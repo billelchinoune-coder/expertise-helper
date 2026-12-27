@@ -94,13 +94,13 @@ def pick_sat_image(folder, info):
 
 
 def fmt_area(v):
-    """Format parcel area with two decimal places while preserving measured precision."""
+    """Round parcel area to nearest whole number and show two decimals: 155.6 -> 156.00."""
     try:
         s = str(v).strip().replace(",", ".")
         x = float(s)
         if not math.isfinite(x):
             return s
-        return f"{x:.2f}"
+        return f"{int(math.floor(x + 0.5)):.2f}"
     except Exception:
         return v
 

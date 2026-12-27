@@ -797,17 +797,32 @@
       }
     }
 
+    function normBounds(o) {
+      // convert physical KML directions (NE/NW/SE/SW) to cardinal N/S/E/W when cardinals exist,
+      // so a mixed map like {NE, E, S, W} never switches the whole form to diagonal labels.
+      const src = o || {};
+      const out = {};
+      ['N', 'S', 'E', 'W'].forEach(k => { if (src[k]) out[k] = src[k]; });
+      const nd = src.NE || src.NW;
+      const sd = src.SE || src.SW;
+      if (nd && !out.N) out.N = nd;
+      if (sd && !out.S) out.S = sd;
+      return out;
+    }
     function applyBoundarySuggestions(base) {
-      const phys = LAST_BOUNDARY_SUGGEST || {};
-      const physHasDiag = ['NE', 'NW', 'SE', 'SW'].some(k => phys[k]);
-      const baseHasDiag = ['NE', 'NW', 'SE', 'SW'].some(k => base && base[k]);
-      const useDiag = physHasDiag || (!Object.keys(phys).length && baseHasDiag);
+      const physRaw = LAST_BOUNDARY_SUGGEST || {};
+      const baseRaw = base || {};
+      const hasCard = ['N', 'S', 'E', 'W'].some(k => physRaw[k] || baseRaw[k]);
+      const hasDiag = ['NW', 'NE', 'SE', 'SW'].some(k => physRaw[k] || baseRaw[k]);
+      const useDiag = !hasCard && hasDiag;
       const order = useDiag ? ['NW', 'NE', 'SE', 'SW'] : ['N', 'S', 'E', 'W'];
+      const phys = useDiag ? physRaw : normBounds(physRaw);
+      const baseN = useDiag ? baseRaw : normBounds(baseRaw);
       // Keep only the active coordinate system so cardinal & diagonal keys never mix
       const merged = {};
       order.forEach(k => {
-        if (phys[k]) merged[k] = phys[k];
-        else if (base && base[k]) merged[k] = base[k];
+        const v = phys[k] || baseN[k];
+        if (v) merged[k] = v;
       });
       const changed = BOUND_KEYS.join(',') !== order.join(',');
       BOUND_KEYS = order;

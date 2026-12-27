@@ -241,7 +241,10 @@ def locate(info, g_path, co):
             bb = _kml_centroid_bbox([urban])
             if bb:
                 attempts.append((_bbox_margin(bb, 0.006), 16))   # ~600 m margin
-        if not attempts:
+        # ALWAYS add the commune-wide fallback attempt: the urban KMZ bbox is small and many
+        # matching parcels live in the rural/cfg KML just outside it; restricting to the urban
+        # box made geolocation silently fail and fall back to a wrong urban parcel centroid.
+        if not attempts or True:
             bb = _kml_centroid_bbox([cfg] if cfg else files)
             if bb:
                 attempts.append((_bbox_margin(bb, 0.004), 14))
