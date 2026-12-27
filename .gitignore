@@ -1,0 +1,19 @@
+# Local environment
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+cache/
+out/
+acad.err
+plot.log
+*.lnk
+*.dwl
+*.dwl2
+*.bak
+
+# Runtime / private data (cadastral dumps, caches, logs, client documents)
+data/*
+!data/plan_lessons.json
+!data/communes.json
+templates/*.bak

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مساعد الخبرة — مكتب بن جدية يونس</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#16202a;--muted:#667;--accent:#0b6b4f;--accent2:#0a4d8f;--line:#dde3ea;--warn:#b45309}
+*{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--accent);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0} header .sub{opacity:.85;font-size:13px}
+nav{display:flex;gap:6px;background:#fff;border-bottom:1px solid var(--line);padding:0 16px}
+nav button{border:0;background:none;padding:12px 18px;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted)}
+nav button.active{color:var(--accent);border-color:var(--accent);font-weight:600}
+main{padding:16px 20px;max-width:1400px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px;color:var(--accent)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;min-width:140px;flex:1}
+.field label{font-size:12.5px;color:var(--muted);font-weight:600}
+input,select,textarea{padding:7px 9px;border:1px solid #c8d0da;border-radius:6px;font-family:inherit;font-size:14px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:64px;resize:vertical;line-height:1.7}
+button.btn{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:9px 16px;font-size:14.5px;cursor:pointer;font-family:inherit}
+button.btn:hover{filter:brightness(1.08)} button.btn.alt{background:var(--accent2)} button.btn.gray{background:#5b6673}
+button.btn.big{padding:12px 26px;font-size:16px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:1000px){.grid2,.grid3{grid-template-columns:1fr}}
+table.kv{width:100%;border-collapse:collapse;font-size:13.5px} table.kv td{border-bottom:1px solid #eef1f4;padding:5px 6px;vertical-align:top}
+table.kv td:first-child{color:var(--muted);width:40%;font-weight:600}
+.tag{display:inline-block;background:#e8f4ef;color:var(--accent);border-radius:20px;padding:2px 10px;font-size:12.5px;margin:2px}
+.badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:12px;background:#fff3e0;color:#8a4b00}
+#map{width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#eef3f7;display:block}
+.side{font-size:12px;color:var(--muted)}
+.result-box{background:#eefaf3;border:1px solid #b7e2cd;border-radius:8px;padding:10px 12px;margin-top:10px;display:none}
+.err-box{background:#fdeeee;border:1px solid #f3b6b6;color:#8a1c1c;border-radius:8px;padding:10px 12px;margin-top:10px;display:none;white-space:pre-wrap}
+.small{font-size:12.5px;color:var(--muted)}
+.flexline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+a{color:var(--accent2)}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px}
+legend{font-weight:700;color:var(--accent);padding:0 6px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>مساعد الخبرة — مكتب الأستاذ بن جدية يونس</h1>
+  <div class="sub">البحث في مسح الأراضي · خرائط KML · توليد تقرير Word · مخطط AutoCAD</div></div>
+</header>
+<nav>
+  <button id="tab-gen" class="active" onclick="showTab('gen')">📝 توليد الخبرة</button>
+  <button id="tab-search" onclick="showTab('search')">🔍 بحث يدوي (اختياري)</button>
+  <button id="tab-help" onclick="showTab('help')">ℹ️ معلومات</button>
+</nav>
+<main>
+
+<!-- ================= SEARCH TAB ================= -->
+<div id="pane-search" style="display:none">
+  <div class="card">
+    <h2>البحث: البلدية ← القسم ← مجموعة الملكية</h2>
+    <div class="row">
+      <div class="field" style="flex:2"><label>البلدية</label><select id="s-commune"></select></div>
+      <div class="field" style="max-width:130px"><label>القسم (رقم)</label><input id="s-section" type="number" min="1" max="999"></div>
+      <div class="field" style="max-width:150px"><label>مجموعة الملكية (رقم)</label><input id="s-group" type="number" min="1" max="9999"></div>
+      <div class="field" style="max-width:120px"><button class="btn big" onclick="doSearch()">بحث</button></div>
+    </div>
+    <div id="s-msg" class="small">أدخل رقم القسم ومجموعة الملكية ثم اضغط بحث. تُقرأ البيانات من قواعد المسح (المصرّح) ومن ملفات Google KML.</div>
+  </div>
+
+  <div class="grid2" id="s-results" style="display:none">
+    <div class="card">
+      <h2>بطاقة العقار (من قاعدة بيانات مسح الأراضي)</h2>
+      <div id="card-cadastre"></div>
+    </div>
+    <div class="card">
+      <h2>الموقع (من Google KML)</h2>
+      <div id="card-kml"></div>
+      <svg id="map" viewBox="0 0 600 420"></svg>
+      <div class="small" id="map-legend"></div>
+    </div>
+  </div>
+  <div id="s-actions" class="card" style="display:none">
+    <button class="btn big" onclick="useInForm()">استعمال هذه البيانات في توليد الخبرة ⬅</button>
+  </div>
+</div>
+
+<!-- ================= GENERATE TAB ================= -->
+<div id="pane-gen">
+  <div class="card">
+    <h2>1) مجلد العقار (مخطط الرفع + صورة Google + وثيقة الهوية)</h2>
+    <div class="row">
+      <div class="field" style="flex:3"><label>المجلد المختار</label>
+        <input id="f-inputdir" placeholder="اضغط الزر لاختيار المجلد..." readonly onclick="pickFolder()" style="cursor:pointer"></div>
+      <div class="field" style="max-width:230px"><button class="btn big" onclick="pickFolder()">📁 اختيار المجلد</button></div>
+    </div>
+    <div class="small" id="f-inputinfo">اضغط «اختيار المجلد» ثم حدّد مجلد العقار. التطبيق يكتشف البلدية والمساحة ويبحث عن العقار تلقائياً من الملف.</div>
+    <div id="cand-box" style="display:none;margin-top:10px">
+      <div class="small" style="font-weight:700;color:var(--accent);margin-bottom:6px">نتائج البحث التلقائي عن العقار (من اسم الملف + المساحة):</div>
+      <div id="cand-list"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2) نموذج الخبرة</h2>
+    <fieldset><legend>التعريف</legend>
+      <div class="grid3">
+        <div class="field"><label>نوع الخبرة</label><select id="f-type" onchange="typeChanged()">
+          <option>قطعة أرض</option><option>سكن</option>
+          <option>مطابقة المخطط القديم على الجديد</option><option>قسمة</option>
+          <option>وثيقة القياس</option><option>قطعة أرض بها أكثر من مجموعة ملكية</option>
+          <option>سكن مقسم إلى أكثر من مجموعة ملكية</option><option>حساب منابات من اجل عدل</option>
+        </select></div>
+        <div class="field"><label>المرجع</label><input id="f-ref" placeholder="7001"></div>
+        <div class="field"><label>السنة</label><input id="f-year" value="2026"></div>
+        <div class="field"><label>البلدية</label><select id="f-commune"></select></div>
+        <div class="field"><label>الدائرة</label><input id="f-daira"></div>
+        <div class="field"><label>الولاية</label><input id="f-wilaya" value="سطيف"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>القسم</label><input id="f-section" type="number"></div>
+        <div class="field"><label>مجموعة الملكية</label><input id="f-group" type="number"></div>
+        <div class="field"><label>مكان العمل</label><input value="داخل المجلد المختار مباشرة (بدون إنشاء مجلد جديد)" readonly style="background:#f5f5f5"></div>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>الطالب</legend>
+      <div class="grid3">
+        <div class="field"><label>الاسم واللقب</label><input id="f-demandeur"></div>
+        <div class="field"><label>الصفة</label><select id="f-hon"><option>السيد</option><option>السيدة</option></select></div>
+        <div class="field"><label>مكان الميلاد</label><input id="f-birthplace"></div>
+        <div class="field"><label>تاريخ الميلاد (نص)</label><input id="f-birthdate" placeholder="31 جانفي 1951"></div>
+        <div class="field"><label>نوع وثيقة الهوية</label><select id="f-idtype"><option>بطاقة التعريف الوطنية</option><option>رخصة السياقة</option><option>جواز السفر</option></select></div>
+        <div class="field"><label>رقم وثيقة الهوية</label><input id="f-idnumber"></div>
+        <div class="field"><label>تاريخ صدور الوثيقة (نص)</label><input id="f-iddate" placeholder="24 مارس 2022"></div>
+        <div class="field"><label>مكان إصدار الوثيقة (البلدية/الجهة)</label><input id="f-idplace"></div>
+        <div class="field"><label>يوم استلام الملف (كلمات)</label><input id="f-rday" placeholder="العاشر"></div>
+        <div class="field"><label>شهر الاستلام</label><input id="f-rmonth" placeholder="أفريل"></div>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:420px"><label>وثيقة الهوية: بطاقة تعريف / رخصة سياقة / جواز سفر (صورة أو PDF) — استخراج تلقائي</label>
+          <input type="file" id="f-idfile" accept="image/*,.pdf,application/pdf" onchange="ocrId()"></div>
+        <div class="small" id="f-ocrinfo"></div>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>العقار والمساحة</legend>
+      <div class="grid3">
+        <div class="field"><label>وصف العقار (التعيين)</label><input id="f-kind" list="kinds" value="قطعة أرض">
+          <datalist id="kinds"><option>قطعة أرض</option><option>مسكن</option><option>مسكن بطابق أرضي</option><option>مسكن في طور الإنجاز</option><option>قطعة أرض بها مسكن</option><option>قطعة أرض بها منشآت</option><option>بناية</option></datalist></div>
+        <div class="field"><label>المساحة حسب الرفع (م²)</label><input id="f-area" type="number" step="0.01"></div>
+        <div class="field"><label>اللون على المخطط</label><select id="f-color"><option>الأخضر</option><option>الأحمر</option><option>الأزرق</option></select></div>
+        <div class="field"><label>الجزء (إن وجد)</label><input id="f-part"></div>
+        <div class="field"><label>المساحة الإجمالية (هكتار/آر/سآر)</label><input id="f-totalarea"></div>
+        <div class="field"><label>يوم المعاينة (كلمات)</label><input id="f-idy" placeholder="الرابع عشر"></div>
+        <div class="field"><label>شهر المعاينة</label><input id="f-imonth" placeholder="ديسمبر"></div>
+        <div class="field"><label>تاريخ تحرير التقرير</label><input id="f-donedate" placeholder="14 ديسمبر 2026"></div>
+        <div class="field"><label>تاريخ المخطط (YYYY / MM / DD)</label><input id="f-plandate" placeholder="2026 / 12 / 17"></div>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>المخطط القديم / الرقم القديم (اختياري)</legend>
+      <div class="row" style="align-items:center;gap:10px">
+        <label style="font-weight:700"><input type="checkbox" id="f-oldenabled" onchange="oldCheckChanged()"> إضافة الرقم القديم / مطابقة المخطط القديم</label>
+        <span class="small">فعّل الخيار فقط إذا كان العقار يحتاج الرقم القديم</span>
+      </div>
+      <div id="old-box" style="display:none">
+        <div class="grid3">
+          <div class="field"><label>حالة العقار على المخطط القديم</label>
+            <select id="f-oldcase" onchange="toggleOld()">
+              <option value="numbered">مرقّم في المخطط القديم</option>
+              <option value="unnumbered">بدون ترقيم (عرش)</option>
+              <option value="two">العقار ضمن قطعتين في المخطط القديم</option>
+            </select></div>
+          <div class="field" id="old-num1-wrap"><label>الرقم القديم</label><input id="f-oldnum" placeholder="164 جزء"></div>
+          <div class="field" id="old-num2-wrap" style="display:none"><label>الرقم القديم الثاني</label><input id="f-oldnum2" placeholder="28"></div>
+          <div class="field"><label>التحقيق (اختياري)</label><input id="f-oldinv" placeholder="التحقيق الجزئي 5206"></div>
+          <div class="field"><label>المخطط القديم لـ (اختياري)</label><input id="f-oldplace" placeholder="دوار لفريقات / إقليم باسكال"></div>
+        </div>
+        <div class="small" style="line-height:1.9">• «بدون ترقيم (عرش)» يكتب هكذا في التقرير. • عند «قطعتين»: ارسم حدود القطعتين القديمتين بخطوط مغلقة زرقاء (أو على طبقة اسمها ANCIEN/OLD/قديم) في مخطط الرفع، وسينقلهما التطبيق إلى المخطط باللون الأزرق وفي السلم الحقيقي.</div>
+        <div class="flexline" style="margin-top:6px;gap:10px;align-items:center">
+          <button type="button" class="btn gray" onclick="autoOldLookup(true)">🔎 جلب الرقم القديم تلقائيًا من المخطط المطابق</button>
+          <span class="small" id="old-lookup-info"></span>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>النص القانوني والحدود</legend>
+      <div class="grid2">
+        <div class="field"><label>الطبيعة القانونية (نص)</label><textarea id="f-legal"></textarea></div>
+        <div class="field"><label>نص التعيين (يُولّد تلقائياً ويمكن تعديله)</label><textarea id="f-desig"></textarea></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label id="lb-n">من الشمال</label><input id="f-n"></div>
+        <div class="field"><label id="lb-s">من الجنوب</label><input id="f-s"></div>
+        <div class="field"><label id="lb-e">من الشرق</label><input id="f-e"></div>
+        <div class="field"><label id="lb-w">من الغرب</label><input id="f-w"></div>
+      </div>
+      <div class="flexline"><button class="btn gray" onclick="suggestBounds()">اقتراح الحدود من KML (يمكن التعديل)</button>
+        <button class="btn gray" onclick="rebuildDesig()">إعادة توليد نص التعيين</button></div>
+    </fieldset>
+
+    <fieldset><legend>الوثائق وأسطر إضافية</legend>
+      <div class="grid2">
+        <div class="field"><label>الوثائق المقدمة (العقود فقط — وثيقة الهوية ومخطط الرفع لا يُعتبران وثائق مقدمة)</label><textarea id="f-docs"></textarea></div>
+        <div class="field"><label>أسطر إضافية بعد التعيين (اختياري)</label><textarea id="f-extra"></textarea></div>
+      </div>
+    </fieldset>
+
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <button class="btn big" id="gen-btn" onclick="generate()">توليد الخبرة (Word + المخطط + الأرشفة)</button>
+      <div class="small" id="gen-status"></div>
+    </div>
+    <div class="result-box" id="gen-result"></div>
+    <div class="err-box" id="gen-error"></div>
+  </div>
+</div>
+
+<!-- ================= HELP TAB ================= -->
+<div id="pane-help" style="display:none">
+  <div class="card">
+    <h2>كيف يعمل التطبيق</h2>
+    <ol style="line-height:2">
+      <li>افتح تبويب «البحث» واختر البلدية ثم أدخل رقم القسم ومجموعة الملكية ← يقرأ التطبيق قاعدة المسح (المصرّح، المساحة، الحق، العقود) وملف KML (الموقع والقطعة المجاورة).</li>
+      <li>اضغط «استعمال هذه البيانات في توليد الخبرة».</li>
+      <li>في تبويب «توليد الخبرة» ضع مسار مجلد مخطط الرفع (مثل مجلد 17-KOUSSA AMIRE) واضغط «فحص المجلد» لاستخراج المساحة من القطعة الخضراء.</li>
+      <li>ارفع وثيقة الهوية (بطاقة تعريف أو رخصة سياقة أو جواز سفر، صورة أو PDF) (اختياري) لاستخراج بيانات الطالب تلقائياً.</li>
+      <li>عدّل الحدود والنصوص ثم اضغط «توليد الخبرة»: يُنشئ داخل نفس المجلد pv.docx وPV.dwg (مخطط AutoCAD جاهز للتعديل) وينسخ ملفات الرفع.</li>
+    </ol>
+    <p class="small">قواعد البيانات: D:\donné\CADASTRE cnsultation\ALL — ملفات KML: D:\donné\GOOGLE KML — الأرشيف: D:\arch — قوالب Word تُؤخذ من آخر خبرة من نفس النوع في أرشيف البلدية.</p>
+  </div>
+</div>
+</main>
+
+<script>
+let COMMUNES=[], LAST=null, CUR_CO=null, BOUNDS={}, DETECTED_KIND='', LAST_BOUNDARY_SUGGEST={}, LAST_GROUPS=null;
+let BOUND_KEYS=['N','S','E','W'];
+const BOUND_LABELS={N:'من الشمال',S:'من الجنوب',E:'من الشرق',W:'من الغرب',NE:'من الشمال الشرقي',NW:'من الشمال الغربي',SE:'من الجنوب الشرقي',SW:'من الجنوب الغربي'};
+const $ = id => document.getElementById(id);
+const esc = s => (s==null?'':String(s)).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let INPUT_DIR="", CANDS=[], AUTO_CO=null;
+function showTab(t){
+  ['search','gen','help'].forEach(x=>{
+    $('pane-'+x).style.display = x===t?'':'none';
+    $('tab-'+x).classList.toggle('active', x===t);
+  });
+}
+async function pickFolder(){
+  $('f-inputinfo').textContent='اختر المجلد من النافذة…';
+  try{
+    const r=await fetch('/api/pick_folder'); const d=await r.json();
+    if(!d.path){ $('f-inputinfo').textContent='لم يتم اختيار مجلد.'; return; }
+    INPUT_DIR=d.path; $('f-inputdir').value=d.path;
+    await checkInput();
+  }catch(e){ $('f-inputinfo').textContent='خطأ في نافذة الاختيار: '+e.message; }
+}
+async function init(){
+  const r = await fetch('/api/communes'); COMMUNES = await r.json();
+  const opts = '<option value="">— اختر —</option>' + COMMUNES.map(c=>`<option value="${c.co}" data-daira="${esc(c.daira)}" data-wil="${esc(c.wilaya)}">${esc(c.name)}${c.arch?'':''}</option>`).join('');
+  $('s-commune').innerHTML = opts; $('f-commune').innerHTML = opts;
+  $('s-commune').onchange = ()=>{ CUR_CO = +$('s-commune').value || null; };
+  $('f-commune').onchange = ()=>{
+    const co=+$('f-commune').value; const c=COMMUNES.find(x=>x.co===co);
+    if(c){ $('f-daira').value=c.daira||''; $('f-wilaya').value=c.wilaya||'سطيف'; CUR_CO=co; }
+  };
+}
+init();
+
+async function doSearch(){
+  const co=+$('s-commune').value, sec=+$('s-section').value, grp=+$('s-group').value;
+  if(!co||!sec||!grp){ $('s-msg').textContent='اختر البلدية وأدخل القسم ومجموعة الملكية'; return; }
+  $('s-msg').textContent='جاري البحث… قد يستغرق ثوانٍ أول مرة.';
+  try{
+    const r = await fetch(`/api/search?co=${co}&sec=${sec}&grp=${grp}`);
+    const d = await r.json();
+    if(d.error) throw new Error(d.error);
+    LAST = d; CUR_CO = co;
+    $('s-msg').textContent = `الرمز الوطني: ${d.code||'-'}`;
+    renderCard(d);
+    $('s-results').style.display=''; $('s-actions').style.display='';
+  }catch(e){ $('s-msg').textContent='خطأ: '+e.message; }
+}
+
+function renderCard(d){
+  const md=d.cadastre||{}, il=md.ilot||{}, ow=md.owners||[], ps=md.parcelles||[], ac=md.actes||[], lo=md.lots||[];
+  const fmt=(v)=> (v===null||v===undefined||v===''?'—':v);
+  let h = '<table class="kv">';
+  h += `<tr><td>الرمز الوطني</td><td><b>${esc(d.code)}</b></td></tr>`;
+  h += `<tr><td>المسرح / المصرّح (المالك)</td><td>`;
+  if(ow.length) h += ow.map(o=>`<span class="tag">${esc((o.nom_ar||o.nom_fr||'')+' '+(o.prenom_ar||o.prenom_fr||''))}</span>`).join('') + (ow[0].quote_part?` <span class="small">النصيب: ${esc(ow[0].quote_part)}</span>`:'');
+  else h += '— (غير مدرج)';
+  h += `</td></tr>`;
+  h += `<tr><td>المساحة المسحَة</td><td>${fmt(il.surf_cad)} م² ${il.surf_cad?`<span class="small">(${esc(d.area_ha)})</span>`:''}</td></tr>`;
+  h += `<tr><td>المساحة المصرّح بها</td><td>${fmt(il.surf_decl)} م²</td></tr>`;
+  h += `<tr><td>طبيعة الحق</td><td>${fmt(il.droit)}</td></tr>`;
+  h += `<tr><td>طريقة التملك</td><td>${fmt(il.mode)}</td></tr>`;
+  h += `<tr><td>الاستئناف/الاعتراض</td><td>${fmt(il.conteste)} ${il.contestataire?esc(il.contestataire):''}</td></tr>`;
+  h += `<tr><td>عدد القطع/البناءات</td><td>${fmt(il.nb_parc)} / ${fmt(il.nb_bat)}</td></tr>`;
+  h += `<tr><td>ملاحظات</td><td>${fmt(il.obs)}</td></tr>`;
+  h += '</table>';
+  if(ps.length){ h += '<div class="small" style="margin-top:6px"><b>القطع:</b> '+ps.map(p=>`${esc(p.no)} — ${esc(p.surf_cad)} م² — ${esc(p.occ_sol||'')} / ${esc(p.objet||'')}`).join(' | ')+'</div>'; }
+  if(ac.length){ h += '<div class="small" style="margin-top:6px"><b>العقود/المراجع:</b> '+ac.slice(0,4).map(a=>`حجم ${esc(a.volume)} مكتب ${esc(a.case)} بتاريخ ${esc(a.date_pub)} — ${esc(a.nature||a.objet||'')} ${a.prop?'— '+esc(a.prop):''}`).join('<br>')+'</div>'; }
+  $('card-cadastre').innerHTML = h;
+
+  // KML side
+  const kl=d.kml; let k='';
+  if(kl&&kl.found){
+    k += `<div class="flexline"><span class="tag">قسم ${kl.se} / مجموعة ${kl.il}</span>
+      <span class="tag">${esc(kl.code)}</span>
+      <span class="small">الإحداثيات: ${kl.centroid[1].toFixed(5)}, ${kl.centroid[0].toFixed(5)}</span></div>
+      <div style="margin:6px 0"><a target="_blank" href="${kl.google_url}">📍 فتح الموقع في Google Maps</a> &nbsp;|&nbsp;
+      <a target="_blank" href="${kl.google_sat}">🛰 فتح بالقمر الصناعي</a></div>`;
+    BOUNDS = kl.suggested||{};
+  } else { k = '<span class="badge">لم توجد هذه المجموعة في ملف KML للبلدية</span>'; BOUNDS={}; }
+  $('card-kml').innerHTML=k;
+  drawMap(kl);
+}
+
+function drawMap(kl){
+  const svg=$('map'); svg.innerHTML='';
+  if(!kl||!kl.found){ $('map-legend').textContent='لا توجد بيانات خريطة'; return; }
+  const pieces=[{ring:kl.ring,main:true,side:''}].concat((kl.neighbors||[]).map(n=>({ring:n.ring,main:false,side:n.side})));
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  pieces.forEach(p=>p.ring.forEach(([lon,lat])=>{x0=Math.min(x0,lon);x1=Math.max(x1,lon);y0=Math.min(y0,lat);y1=Math.max(y1,lat)}));
+  const W=600,H=420,pad=30; const sc=Math.min((W-pad*2)/(x1-x0||1e-6),(H-pad*2)/(y1-y0||1e-6));
+  const px=lon=>pad+(lon-x0)*sc; const py=lat=>H-pad-(lat-y0)*sc;
+  const NS='http://www.w3.org/2000/svg';
+  const colors={N:'#0a7d3c',S:'#b36b00',E:'#0a4d8f',W:'#7a1f7a','':'#999'};
+  pieces.forEach(p=>{
+    const pl=document.createElementNS(NS,'polygon');
+    pl.setAttribute('points', p.ring.map(([lon,lat])=>`${px(lon)},${py(lat)}`).join(' '));
+    pl.setAttribute('fill', p.main?'rgba(11,107,79,.35)':(p.side?colors[p.side]+'22':'#9992'));
+    pl.setAttribute('stroke', p.main?'#0b6b4f':(p.side?colors[p.side]:'#999'));
+    pl.setAttribute('stroke-width', p.main?'2.5':'1.2');
+    svg.appendChild(pl);
+  });
+  // north arrow & labels
+  const cxp=px(kl.centroid[0]), cyp=py(kl.centroid[1]);
+  const t=document.createElementNS(NS,'text'); t.setAttribute('x',cxp); t.setAttribute('y',cyp); t.setAttribute('text-anchor','middle');
+  t.setAttribute('font-size','13'); t.setAttribute('fill','#0b6b4f'); t.setAttribute('font-weight','700');
+  t.textContent=`GP ${kl.il}`; svg.appendChild(t);
+  const nr=document.createElementNS(NS,'text'); nr.setAttribute('x',15); nr.setAttribute('y',24); nr.setAttribute('font-size','14'); nr.setAttribute('fill','#333'); nr.textContent='N ↑'; svg.appendChild(nr);
+  $('map-legend').textContent='الأخضر: مجموعـة الملكية المطلوبة — الألوان الأخرى: المجموعات المجاورة (حسب الجهة)';
+}
+
+function useInForm(){
+  if(!LAST) return;
+  const co = LAST.commune.co; $('f-commune').value=co;
+  const c=LAST.commune;
+  $('f-daira').value=c.daira_ar||''; $('f-wilaya').value=c.wilaya_ar||'سطيف';
+  $('f-section').value=$('s-section').value; $('f-group').value=$('s-group').value;
+  const md=LAST.cadastre||{}; const ow=(md.owners||[])[0];
+  if(ow && $('f-demandeur') && !$('f-demandeur').value){ $('f-demandeur').value=((ow.nom_ar||ow.nom_fr||'')+' '+(ow.prenom_ar||ow.prenom_fr||'')).trim(); }
+  $('f-legal').value=LAST.legal||'';
+  const il=(md.ilot)||{};
+  $('f-totalarea').value=LAST.area_ha||''; $('f-kind').value=DETECTED_KIND||LAST.kind||'قطعة أرض';
+  LAST_BOUNDARY_SUGGEST=LAST_BOUNDARY_SUGGEST||{}; BOUNDS=Object.assign({}, BOUNDS||{}, LAST_BOUNDARY_SUGGEST||{}); applyBoundarySuggestions(BOUNDS);
+  showTab('gen'); rebuildDesig();
+}
+
+function parArea(s){
+  s=String(s||'').trim();
+  if((s.includes('م2')||s.includes('م²')) && !(s.startsWith('(')&&s.endsWith(')'))) return '('+s+')';
+  return s;
+}
+function pad2(v){
+  const s=String(v==null?'':v).trim(); const d=s.replace(/\D/g,'');
+  return d ? (d.length<2 ? ('0'+d) : d) : s;
+}
+function roundArea(v){
+  const x=parseFloat(String(v==null?'':v).replace(',','.'));
+  if(!isFinite(x)) return String(v||'');
+  return (Math.floor(x+0.5)).toFixed(2);
+}
+function rebuildDesig(){
+  const f={kind:$('f-kind').value,daira:$('f-daira').value,wilaya:$('f-wilaya').value,area:roundArea($('f-area').value),
+    color:$('f-color').value,group:pad2($('f-group').value),section:pad2($('f-section').value),total_area:$('f-totalarea').value};
+  const fem=["قطعة أرض","قطعة ارض","بناية","شقة","فيلا","فيلة","دار","قطع"].some(k=>String(f.kind||'').includes(k));
+  const verb=fem?'تقع':'يقع', pron=fem?'مساحتها':'مساحته', refp=fem?'و المشار إليها':'و المشار إليه', follow=fem?'تابعة':'تابع';
+  if(LAST_GROUPS && LAST_GROUPS.length>1){
+    const gs=LAST_GROUPS.slice().sort((a,b)=>(+b.part_area||0)-(+a.part_area||0));
+    const same=gs.every(g=>String(g.sec)===String(gs[0].sec));
+    let base=`يتمثل العقار في ${f.kind}، ${verb} ببلدية و دائرة ${f.daira}، ولاية ${f.wilaya}، ${pron} حسب الرفع الطبوغرافي ${f.area} م2 ${refp} باللون ${f.color} على المخطط المرفق، `;
+    if(same){
+      base+=`سجل على مخطط المسح العام في القسم ${pad2(gs[0].sec)} ضمن:`;
+      base+='\n'+gs.map(g=>`- مجموعة ملكية رقم ${pad2(g.grp)} جزء بمساحة ${(+g.part_area||0).toFixed(2)} م2.`).join('\n');
+    }else{
+      base+='سجل على مخطط المسح العام كالتالي:';
+      base+='\n'+gs.map(g=>`- مجموعة ملكية رقم ${pad2(g.grp)} جزء، قسم ${pad2(g.sec)} بمساحة ${(+g.part_area||0).toFixed(2)} م2.`).join('\n');
+    }
+    $('f-desig').value=base; return;
+  }
+  $('f-desig').value=`يتمثل العقار في ${f.kind}، ${verb} ببلدية و دائرة ${f.daira}، ولاية ${f.wilaya}، ${pron} حسب الرفع الطبوغرافي ${f.area} م2 ${refp} باللون ${f.color} على المخطط المرفق، ${follow} لقطعة أكبر تحمل مجموعة ملكية رقم ${f.group}، قسم ${f.section} على مخطط المسح العام مساحتها الإجمالية ${f.total_area}.`;
+}
+function applyBoundarySuggestions(base){
+  const phys=LAST_BOUNDARY_SUGGEST||{};
+  const merged=Object.assign({}, base||{}, phys);
+  const hasDiag=['NE','NW','SE','SW'].some(k=>merged[k]);
+  const order=hasDiag?['NW','NE','SE','SW']:['N','S','E','W'];
+  const changed=(BOUND_KEYS.join(',')!==order.join(','));
+  BOUND_KEYS=order.slice();
+  const ids=['n','s','e','w'];
+  ids.forEach((id,i)=>{ const lb=$('lb-'+id); if(lb) lb.textContent=BOUND_LABELS[BOUND_KEYS[i]]||''; });
+  ids.forEach((id,i)=>{
+    const key=BOUND_KEYS[i]; const el=$('f-'+id); if(!el) return;
+    const v=merged[key]; if(!v) return;
+    const cur=String(el.value||'').trim();
+    if(!cur || /فائض|مجموعة ملكية/.test(cur) || changed) el.value=v;
+  });
+}
+function suggestBounds(){ applyBoundarySuggestions(BOUNDS); }
+
+async function checkInput(){
+  const p=$('f-inputdir').value; if(!p) return;
+  $('f-inputinfo').textContent='جاري فحص المجلد وقراءة مخطط الرفع…';
+  const _co0=AUTO_CO||$('f-commune').value||'';
+  const r=await fetch('/api/input?path='+encodeURIComponent(p)+(_co0?'&co='+encodeURIComponent(_co0):'')); const d=await r.json();
+  if(!d.exists){ $('f-inputinfo').textContent='المجلد غير موجود'; return; }
+  let s='الملفات: '+(d.files||[]).join(', ');
+  if(d.commune){ s+=` — البلدية المكتشفة: ${d.commune.name}`;
+    $('f-commune').value=d.commune.co; $('f-daira').value=d.commune.daira||''; $('f-wilaya').value=d.commune.wilaya||'سطيف';
+    AUTO_CO=d.commune.co;
+    if($('s-commune')) $('s-commune').value=d.commune.co;
+  } else { s+=' — تعذر التعرف على البلدية (اكتب اسمها في اسم المجلد أو في ملف نصي داخله)'; }
+  if(d.area){ const ar=roundArea(d.area); s+=` — مساحة القطعة الخضراء: ${ar} م²`; $('f-area').value=ar; try{rebuildDesig();}catch(e){} }
+  if(d.detected_kind){ s+=` — نوع العقار المكتشف من الرسم: ${d.detected_kind}`; DETECTED_KIND=d.detected_kind; $('f-kind').value=d.detected_kind; try{rebuildDesig();}catch(e){} }
+  if(d.geo && d.geo.ok && d.geo.se){
+    if(d.geo.from==='urban_plan') s+=` — تم تحديد موقع العقار من مطابقة مخطط المسح الحضري: قسم ${d.geo.se} — مجموعة ${d.geo.il}`;
+    else if(d.geo.from==='parcel_centroid') s+=` — تم تحديد موقع العقار من مركز القطعة: قسم ${d.geo.se} — مجموعة ${d.geo.il}`;
+    else s+=` — تم التعرف على الموقع من صورة Google: قسم ${d.geo.se} — مجموعة ${d.geo.il} (${Math.round((d.geo.score||0)*100)}%)`;
+  }
+  LAST_GEO=(d.geo && d.geo.ok)?d.geo:null;
+  LAST_BOUNDARY_SUGGEST=(d.boundary_suggest&&typeof d.boundary_suggest==='object')?d.boundary_suggest:{};
+  applyBoundarySuggestions(BOUNDS);
+  if(!d.dwg) s+=' — تحذير: لم أجد أي ملف DWG (مخطط الرفع) في المجلد';
+  if(d.cad_error) s+=' — تعذر قراءة DWG: '+d.cad_error;
+  $('f-inputinfo').textContent=s;
+  const base=p.replace(/[\/\\]+$/,'').split(/[\\\/]/).pop()||'';
+  // reference from folder name if empty (e.g. folder "6710")
+  const rm=base.match(/^(\d{2,4})(?=\D|$)/) || base.match(/(\d{2,4})(?!.*\d)/);
+  if(rm && $('f-ref') && !$('f-ref').value){ $('f-ref').value=rm[1]; }
+  // applicant from folder guess MUST be set before candidate auto-pick (pickCandidate must not use cadastre owner as الطالب)
+  if($('f-demandeur') && !$('f-demandeur').value){
+    const g=String(d.demandeur_guess||'').trim();
+    if(g && !/^\d+$/.test(g)) $('f-demandeur').value=g;
+  }
+  renderCandidates(d);
+  applyBoundarySuggestions(BOUNDS);
+  if(d.id_images && d.id_images.length){ await ocrFile(d.folder+'\\'+d.id_images[0]); }
+  else { $('f-ocrinfo') && ($('f-ocrinfo').textContent='لم أجد وثيقة هوية داخل المجلد (ضع صورة أو PDF للبطاقة/الرخصة/الجواز داخل المجلد).'); }
+  if(LAST_GEO && ($('f-oldenabled').checked || String($('f-type').value||'').includes('مطابقة المخطط القديم'))){
+    await autoOldLookup(false);
+  }
+}
+
+function renderCandidates(d){
+  CANDS=d.candidates||[];
+  const box=$('cand-box'), list=$('cand-list');
+  if(!CANDS.length){
+    box.style.display=''; 
+    list.innerHTML='<div class="small">لم أجد عقاراً مطابقاً لاسم المجلد في قاعدة المسح. يمكنك استعمال «بحث يدوي (اختياري)» برقم القسم ومجموعة الملكية.</div>';
+    return;
+  }
+  box.style.display='';
+  list.innerHTML=CANDS.map((c,i)=>{
+    const ow=(c.owners||[]).map(o=>((o.nom_ar||'')+' '+(o.prenom_ar||'')+' '+(o.nom_fr||'')+' '+(o.prenom_fr||'')).trim()).join(' / ');
+    const ratio=c.ratio?Math.round(c.ratio*100):null;
+    const gs=(c.groups&&c.groups.length>1)?`<br><span class="small" style="color:#0b6b4f"><b>العقار موزع على ${c.groups.length} مجموعتين ملكيتين:</b> ${c.groups.map(g=>`قسم ${g.sec} مجموعة ${g.grp} (${Math.round((g.ratio||0)*100)}% ≈ ${(+g.part_area||0).toFixed(2)} م²)`).join(' + ')}</span>`:'';
+    return `<div class="card" style="margin-bottom:8px;padding:10px 12px">
+      <div class="flexline" style="justify-content:space-between">
+        <div><b>${c.geolocated?'📍 ':''}قسم ${c.sec} — مجموعة ملكية ${c.grp}</b> <span class="small">(${c.geolocated?'موقع مطابق من صورة Google • ':''}الرمز ${c.code})</span><br>
+        <span class="small">${((c.match_method||'').startsWith('urban_plan'))?(c.match_method==='urban_plan_geo'?`مطابقة بالإحداثيات على مخطط المسح الحضري (${Math.round((c.ratio||0)*100)}%) • `:`مطابقة بالشكل والمساحة على مخطط المسح الحضري (${Math.round((c.ratio||0)*100)}%) • `):''}المالك/المصرّح: ${esc(ow)||'—'} • المساحة المسحَة: ${c.ilot&&c.ilot.surf_cad?c.ilot.surf_cad:''} م²${(ratio&&ratio<100)?` • النسبة للمساحة المرفوعة: ${ratio}%`:''} • ${esc(c.ilot&&c.ilot.droit||'')}</span>${gs}</div>
+        <button class="btn" onclick="pickCandidate(${i})">استعمال هذا العقار</button>
+      </div>
+    </div>`;
+  }).join('');
+  // auto-select the top candidate if it is clearly the best and compatible with area
+  if(CANDS.length===1 || CANDS[0].geolocated){ pickCandidate(0); }
+}
+
+async function pickCandidate(i){
+  const c=CANDS[i]; if(!c) return;
+  $('f-section').value=c.sec; $('f-group').value=c.grp;
+  LAST_GROUPS=(c.groups&&c.groups.length>1)?c.groups:null;
+  if(LAST_GROUPS){
+    $('f-legal').value=LAST_GROUPS.map(g=>g.legal||'').filter(Boolean).join('\n');
+  }else{
+    $('f-legal').value=c.legal||'';
+  }
+  if(c.ilot && c.ilot.surf_cad){ const m2=+c.ilot.surf_cad; if(m2<10000){ $('f-totalarea').value=m2.toFixed(2)+' م2'; } else { const ha=Math.floor(m2/10000), ar=Math.floor((m2%10000)/100), ca=Math.round(m2-ha*10000-ar*100); $('f-totalarea').value=`${String(ha).padStart(2,'0')} هكتار ${String(ar).padStart(2,'0')} آر ${String(ca).padStart(2,'0')} سآر`; } }
+  const co=AUTO_CO||+$('f-commune').value;
+  try{
+    const r=await fetch(`/api/search?co=${co}&sec=${c.sec}&grp=${c.grp}`); const d=await r.json();
+    LAST=d; CUR_CO=co;
+    BOUNDS=Object.assign({}, (d.kml&&d.kml.suggested)||{}, LAST_BOUNDARY_SUGGEST||{});
+    applyBoundarySuggestions(BOUNDS);
+    if(!$('f-kind').value) $('f-kind').value=d.kind||'قطعة أرض';
+  }catch(e){}
+  rebuildDesig();
+}
+
+async function ocrFile(path){
+  if(!$('f-ocrinfo')) return;
+  $('f-ocrinfo').textContent='جاري قراءة وثيقة الهوية…';
+  try{
+    const r=await fetch('/api/ocr_file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+    const d=await r.json();
+    if(d.error){ $('f-ocrinfo').textContent='تعذر قراءة وثيقة الهوية: '+d.error; return; }
+    if(d.nom||d.prenom) $('f-demandeur').value=((d.nom||'')+' '+(d.prenom||'')).trim();
+    if(d.birth_date) $('f-birthdate').value=d.birth_date;
+    if(d.birth_place) $('f-birthplace').value=d.birth_place;
+    if(d.id_number||d.card_number) $('f-idnumber').value=(d.card_number||d.id_number);
+    if(d.id_date) $('f-iddate').value=d.id_date;
+    if(d.id_place) $('f-idplace').value=d.id_place;
+    if(d.id_type && $('f-idtype')) $('f-idtype').value=d.id_type;
+    $('f-ocrinfo').textContent='تمت قراءة وثيقة الهوية تلقائياً — تحقق من القيم.';
+  }catch(e){ $('f-ocrinfo').textContent='خطأ في قراءة وثيقة الهوية: '+e.message; }
+}
+
+async function ocrId(){
+  const f=$('f-idfile').files[0]; if(!f) return;
+  $('f-ocrinfo').textContent='جاري قراءة وثيقة الهوية…';
+  const b64=await new Promise(res=>{const rd=new FileReader(); rd.onload=()=>res(rd.result.split(',')[1]); rd.readAsDataURL(f);});
+  const r=await fetch('/api/ocr_id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({b64,mime:f.type||(f.name.toLowerCase().endsWith('.pdf')?'application/pdf':'image/jpeg')})});
+  const d=await r.json();
+  if(d.error){ $('f-ocrinfo').textContent='خطأ: '+d.error; return; }
+  if(d.nom||d.prenom) $('f-demandeur').value=((d.nom||'')+' '+(d.prenom||'')).trim();
+  if(d.birth_date) $('f-birthdate').value=d.birth_date;
+  if(d.birth_place) $('f-birthplace').value=d.birth_place;
+  if(d.id_number||d.card_number) $('f-idnumber').value=(d.card_number||d.id_number);
+  if(d.id_date) $('f-iddate').value=d.id_date;
+  if(d.id_place) $('f-idplace').value=d.id_place;
+  if(d.id_type && $('f-idtype')) $('f-idtype').value=d.id_type;
+  $('f-ocrinfo').textContent='تمت قراءة وثيقة الهوية — تحقق من القيم وعدلها عند الحاجة.';
+}
+
+let LAST_GEO=null;
+function typeChanged(){
+  const v=$('f-type').value||'';
+  if(v.includes('مطابقة المخطط القديم')){ $('f-oldenabled').checked=true; toggleOld(); autoOldLookup(false); }
+}
+function oldCheckChanged(){ toggleOld(); if($('f-oldenabled').checked) autoOldLookup(false); }
+async function autoOldLookup(force){
+  const info=$('old-lookup-info');
+  if(!LAST_GEO || !LAST_GEO.ok || LAST_GEO.lat==null || LAST_GEO.lon==null){
+    if(info) info.textContent='لم يتعرف التطبيق على موقع العقار من صورة Google؛ تعذر جلب الرقم القديم تلقائيًا.';
+    return;
+  }
+  if(!force && String($('f-oldnum').value||'').trim()) return;
+  if(info) info.textContent='جاري قراءة المخطط القديم المطابق عند موقع العقار…';
+  try{
+    const r=await fetch('/api/old_lookup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:LAST_GEO.lat,lon:LAST_GEO.lon,force:!!force})});
+    const d=await r.json();
+    if(d.found && d.old_num){
+      $('f-oldenabled').checked=true;
+      $('f-oldcase').value=d.old_case||'numbered';
+      $('f-oldnum').value=d.old_num||'';
+      $('f-oldnum2').value=d.old_num2||'';
+      $('f-oldinv').value=d.old_inv||'';
+      $('f-oldplace').value=d.old_place||'';
+      toggleOld();
+      const fr=d.fraction_text||((d.old_num||'')+'/'+(d.old_inv||''));
+      const cf=d.confidence?(' — ثقة '+Math.round(d.confidence*100)+'%'):'';
+      if(info) info.textContent='تم استخراج الرقم القديم تلقائيًا من ورقة '+(d.sheet||'')+': '+fr+cf;
+    }else{
+      if(info) info.textContent=(d.error||'لم أجد الرقم القديم في الأوراق المطابقة لهذا الموقع.');
+    }
+  }catch(e){ if(info) info.textContent='خطأ في البحث عن الرقم القديم: '+e.message; }
+}
+function toggleOld(){
+  const on=$('f-oldenabled').checked;
+  const c=$('f-oldcase').value;
+  $('old-box').style.display=on?'':'none';
+  $('old-num1-wrap').style.display=(on&&c!=='unnumbered')?'':'none';
+  $('old-num2-wrap').style.display=(on&&c==='two')?'':'none';
+}
+function collect(){
+  return { co: +$('f-commune').value, fields: {
+    type:$('f-type').value, ref:$('f-ref').value, year:$('f-year').value,
+    commune:$('f-commune').selectedOptions[0]?.textContent||'', daira:$('f-daira').value, wilaya:$('f-wilaya').value,
+    section:$('f-section').value, group:$('f-group').value, input_dir:$('f-inputdir').value,
+    demandeur:$('f-demandeur').value, hon:$('f-hon').value, birth_date:$('f-birthdate').value, birth_place:$('f-birthplace').value,
+    id_number:$('f-idnumber').value, id_date:$('f-iddate').value, id_place:$('f-idplace').value,
+    id_type:($('f-idtype')&&$('f-idtype').value)||'بطاقة التعريف الوطنية',
+    receive_day_words:$('f-rday').value, receive_month:$('f-rmonth').value,
+    inspect_day_words:$('f-idy').value, inspect_month:$('f-imonth').value, done_date:$('f-donedate').value,
+    plan_date:$('f-plandate').value, kind:$('f-kind').value, area:roundArea($('f-area').value), color:$('f-color').value,
+    part:$('f-part').value, total_area:$('f-totalarea').value, designation:$('f-desig').value, legal:$('f-legal').value,
+    groups:LAST_GROUPS||undefined,
+    boundaries:(()=>{const o={};BOUND_KEYS.forEach((k,i)=>{const el=$('f-'+['n','s','e','w'][i]);if(el&&el.value.trim())o[k]=el.value.trim();});return o;})(),
+    docs:$('f-docs').value, extra_lines:$('f-extra').value,
+    old_enabled:$('f-oldenabled').checked, old_case:$('f-oldcase').value,
+    old_num:$('f-oldnum').value, old_num2:$('f-oldnum2').value,
+    old_inv:$('f-oldinv').value, old_place:$('f-oldplace').value,
+    lat:(LAST_GEO&&LAST_GEO.lat!=null)?LAST_GEO.lat:null, lon:(LAST_GEO&&LAST_GEO.lon!=null)?LAST_GEO.lon:null
+  }};
+}
+
+async function generate(){
+  let D=collect();
+  if(!D.co){ showErr('اختر البلدية'); return; }
+  if(D.fields.old_enabled && D.fields.old_case!=='unnumbered' && !String(D.fields.old_num||'').trim()){
+    // try to fetch the old number automatically before asking the user to type anything
+    await autoOldLookup(false);
+    D=collect();
+  }
+  if(D.fields.old_enabled){
+    const c=D.fields.old_case;
+    if(c!=='unnumbered' && !String(D.fields.old_num||'').trim()){
+      showErr('خيار المخطط القديم مفعّل: لم أجد الرقم القديم تلقائيًا؛ أعد فحص المجلد أو اختر «بدون ترقيم (عرش)» أو ألغِ تفعيل الخيار.'); return;
+    }
+    if(c==='two' && !String(D.fields.old_num2||'').trim()){
+      showErr('حالة «العقار ضمن قطعتين» تتطلب إدخال الرقم القديم الأول والرقم القديم الثاني.'); return;
+    }
+  }
+  $('gen-btn').disabled=true; $('gen-status').textContent='جاري التوليد… قد يستغرق حتى دقيقة (AutoCAD).';
+  $('gen-result').style.display='none'; $('gen-error').style.display='none';
+  try{
+    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)});
+    const d=await r.json();
+    if(d.error) throw new Error(d.error+(d.tb?('\n'+d.tb):''));
+    $('gen-status').textContent='تم التوليد ✓';
+    if(d.legal){ const el=$('f-legal'); if(el) el.value=d.legal; }
+    if(d.boundaries && typeof d.boundaries==='object'){
+      ['N','S','E','W'].forEach(s=>{ const el=$('f-'+s.toLowerCase()); if(el && d.boundaries[s]) el.value=d.boundaries[s]; });
+    }
+    let h=`<b>تم إنشاء الخبرة داخل المجلد:</b> <code>${esc(d.dossier)}</code><br>`;
+    if(d.docx) h+=`📄 تقرير Word: ${esc(d.docx)}<br>`;
+    if(d.plan) h+=`📐 مخطط AutoCAD: ${esc(d.plan)}<br>`;
+    if(d.plan_error) h+=`<span style="color:#b45309">⚠ تعذر توليد المخطط: ${esc(d.plan_error)}</span><br>`;
+    h+=`<div class="flexline" style="margin-top:8px">
+      <button class="btn alt" onclick="openPath('${esc(d.dossier).replace(/\\/g,'\\\\')}')">فتح المجلد</button>
+      ${d.docx?`<button class="btn" onclick="openPath('${esc(d.docx).replace(/\\/g,'\\\\')}')">فتح تقرير Word</button>`:''}
+      ${d.plan?`<button class="btn" onclick="openPath('${esc(d.plan).replace(/\\/g,'\\\\')}')">فتح المخطط</button>`:''}
+    </div>`;
+    $('gen-result').innerHTML=h; $('gen-result').style.display='';
+  }catch(e){
+    $('gen-status').textContent='';
+    $('gen-error').textContent='خطأ: '+e.message; $('gen-error').style.display='';
+  }finally{ $('gen-btn').disabled=false; }
+}
+function showErr(m){ $('gen-error').textContent=m; $('gen-error').style.display=''; }
+async function openPath(p){ await fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p})}); }
+</script>
+</body>
+</html>

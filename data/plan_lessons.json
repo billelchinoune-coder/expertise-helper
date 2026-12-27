@@ -1,0 +1,49 @@
+{
+  "_note": "Lessons learned by reading the office model dossiers (DWG texts + Word shape). Used by cadplan/report to draw new plans like the closest model. Rebuild/extend from the models folder when a new model appears.",
+  "labels": {
+    "housing": "مساكن خاصة",
+    "adjacent_house": "مسكن مجاور",
+    "road": "طريق",
+    "walkway": "ممر",
+    "street": "شارع",
+    "paved_road": "طريق معبد"
+  },
+  "styles": {
+    "context_height": 3.0,
+    "context_color": 256,
+    "context_layer": "0",
+    "group_number_height": 3.0,
+    "group_number_color": 1,
+    "green_parcel_width": 0.7,
+    "survey_thin_width": 0.5,
+    "survey_target_width": 0.5,
+    "plan_scale": "1/500"
+  },
+  "rules": [
+    "Never draw cadastral survey lines thicker than 0.5; green parcel boundary is 0.7; only the parcel is coloured/thick, neighbours stay thin.",
+    "Never leave plan title fields blank or 00: refresh geolocation from the Google raster and auto-fill section/group/legal from the cadastral record before writing Word and DWG.",
+    "Boundary paragraphs map by their own side label, never by list order; every side must get its own text and stale template values must be overwritten.",
+    "Levant and survey plan always keep their true metric scale; only the Google picture may be rescaled (x/y separately) to agree with them.",
+    "Check the produced DWG before finishing: title block values, table rows, red survey extract inside the frame, site inset with parcel only, context labels placed near the parcel (not overlapping at map top)."
+  ],
+  "cases": [
+    {
+      "dossier": "3203-HADDAD BOUBAKER",
+      "category": "سكن مقسم إلى أكثر من مجموعة ملكية",
+      "kind": "مسكن بطابق ثاني",
+      "section": "97",
+      "groups": 2,
+      "scale": "1/500",
+      "table": "multi_group",
+      "plan_texts": [
+        "مساكن خاصة", "مسكن مجاور", "ممر", "شارع", "طريق معبد",
+        "الطريق الوطني رقم 28", "طريق", "01 جزء", "12 جزء"
+      ],
+      "word_shape": {
+        "docs_heading": false,
+        "group_lines": ["مجموعة ملكية رقم 01 جزء بمساحة 182.00 م2", "مجموعة ملكية رقم 13 جزء بمساحة 51.52 م2"],
+        "legal_paragraphs": 2
+      }
+    }
+  ]
+}

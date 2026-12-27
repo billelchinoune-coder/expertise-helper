@@ -1,0 +1,7 @@
+pymupdf
+Pillow
+pywin32
+opencv-python
+numpy
+shapely
+python-docx
