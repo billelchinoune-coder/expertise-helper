@@ -696,12 +696,37 @@
     function fmtArea(v) {
       const x = parseFloat(String(v == null ? '' : v).replace(',', '.'));
       if (!isFinite(x)) return String(v || '');
-      return x.toFixed(2);
+      return Math.floor(x + 0.5).toFixed(2);
+    }
+    function normalizeBoundaryMap(raw) {
+      const clean = {};
+      if (raw && typeof raw === 'object') {
+        Object.keys(raw).forEach(k => {
+          const v = String(raw[k] == null ? '' : raw[k]).trim();
+          if (v) clean[k] = v;
+        });
+      }
+      const cardKeys = ['N', 'S', 'E', 'W'].filter(k => clean[k]);
+      const diagKeys = ['NW', 'NE', 'SE', 'SW'].filter(k => clean[k]);
+      // Only use diagonal mode for true 4-diagonal rotated parcels (no cardinal keys and >=3 diagonal keys)
+      if (cardKeys.length === 0 && diagKeys.length >= 3) {
+        return { order: ['NW', 'NE', 'SE', 'SW'], map: clean };
+      }
+      const map = {};
+      const diagToCard = { NE: 'N', NW: 'N', SE: 'S', SW: 'S' };
+      Object.keys(clean).forEach(k => {
+        const nk = diagToCard[k] || k;
+        const v = clean[k];
+        if (!v) return;
+        if (map[nk] && !map[nk].includes(v)) map[nk] = map[nk] + ' / ' + v;
+        else if (!map[nk]) map[nk] = v;
+      });
+      return { order: ['N', 'S', 'E', 'W'], map };
     }
     function formatTotalArea(m2) {
       const x = Number(m2);
       if (!isFinite(x) || x <= 0) return '';
-      if (x < 10000) return x.toFixed(2) + ' م2';
+      if (x < 10000) return Math.floor(x + 0.5).toFixed(2) + ' م2';
       // Round total centiares first so we never emit "100 سآر"
       const totalCa = Math.round(x);
       const ha = Math.floor(totalCa / 10000);
@@ -797,32 +822,15 @@
       }
     }
 
-    function normBounds(o) {
-      // convert physical KML directions (NE/NW/SE/SW) to cardinal N/S/E/W when cardinals exist,
-      // so a mixed map like {NE, E, S, W} never switches the whole form to diagonal labels.
-      const src = o || {};
-      const out = {};
-      ['N', 'S', 'E', 'W'].forEach(k => { if (src[k]) out[k] = src[k]; });
-      const nd = src.NE || src.NW;
-      const sd = src.SE || src.SW;
-      if (nd && !out.N) out.N = nd;
-      if (sd && !out.S) out.S = sd;
-      return out;
-    }
     function applyBoundarySuggestions(base) {
-      const physRaw = LAST_BOUNDARY_SUGGEST || {};
-      const baseRaw = base || {};
-      const hasCard = ['N', 'S', 'E', 'W'].some(k => physRaw[k] || baseRaw[k]);
-      const hasDiag = ['NW', 'NE', 'SE', 'SW'].some(k => physRaw[k] || baseRaw[k]);
-      const useDiag = !hasCard && hasDiag;
-      const order = useDiag ? ['NW', 'NE', 'SE', 'SW'] : ['N', 'S', 'E', 'W'];
-      const phys = useDiag ? physRaw : normBounds(physRaw);
-      const baseN = useDiag ? baseRaw : normBounds(baseRaw);
-      // Keep only the active coordinate system so cardinal & diagonal keys never mix
+      const normPhys = normalizeBoundaryMap(LAST_BOUNDARY_SUGGEST || {});
+      const normBase = normalizeBoundaryMap(base || {});
+      const hasPhys = Object.keys(normPhys.map).length > 0;
+      const order = hasPhys ? normPhys.order : normBase.order;
       const merged = {};
       order.forEach(k => {
-        const v = phys[k] || baseN[k];
-        if (v) merged[k] = v;
+        if (normPhys.map[k]) merged[k] = normPhys.map[k];
+        else if (normBase.map[k]) merged[k] = normBase.map[k];
       });
       const changed = BOUND_KEYS.join(',') !== order.join(',');
       BOUND_KEYS = order;
@@ -1216,17 +1224,17 @@
         if (d.error) throw new Error(d.error);
         $('gen-status').textContent = 'اكتمل التوليد.';
         if (d.legal) $('f-legal').value = d.legal;
-        // Fix: sync boundaries using active BOUND_KEYS (supports diagonal NW/NE/SE/SW)
+        // Sync boundaries using unified cardinal/diagonal normalization (never switch to diagonal from a single NE key)
         if (d.boundaries && typeof d.boundaries === 'object') {
-          const bKeys = Object.keys(d.boundaries);
-          const hasDiag = ['NE', 'NW', 'SE', 'SW'].some(k => d.boundaries[k]);
-          if (hasDiag) BOUND_KEYS = ['NW', 'NE', 'SE', 'SW'];
-          else if (bKeys.length) BOUND_KEYS = ['N', 'S', 'E', 'W'];
-          ['n', 's', 'e', 'w'].forEach((id, i) => {
-            const lb = $('lb-' + id); if (lb) lb.textContent = BOUND_LABELS[BOUND_KEYS[i]] || '';
-            const el = $('f-' + id); if (el && d.boundaries[BOUND_KEYS[i]]) el.value = d.boundaries[BOUND_KEYS[i]];
-          });
-          updateSummary();
+          const normB = normalizeBoundaryMap(d.boundaries);
+          if (Object.keys(normB.map).length) {
+            BOUND_KEYS = normB.order;
+            ['n', 's', 'e', 'w'].forEach((id, i) => {
+              const lb = $('lb-' + id); if (lb) lb.textContent = BOUND_LABELS[BOUND_KEYS[i]] || '';
+              const el = $('f-' + id); if (el && normB.map[BOUND_KEYS[i]]) el.value = normB.map[BOUND_KEYS[i]];
+            });
+            updateSummary();
+          }
         }
         if (d.template_warning || d.plan_error) {
           const ws = [];

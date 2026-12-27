@@ -94,7 +94,7 @@ def pick_sat_image(folder, info):
 
 
 def fmt_area(v):
-    """Round parcel area to nearest whole number and show two decimals: 155.6 -> 156.00."""
+    """Round parcel area to nearest whole number and show two decimals: 407.74 -> 408.00."""
     try:
         s = str(v).strip().replace(",", ".")
         x = float(s)
@@ -1383,9 +1383,12 @@ class Handler(BaseHTTPRequestHandler):
                 phys_bounds = cadplan.suggest_physical_boundaries_file(raw_quick, co, sat0, unit_k=unit_k)
             except Exception as ex:
                 phys_bounds = {}
+        _card_n = sum(1 for _ck in ("N", "S", "E", "W") if str((phys_bounds or {}).get(_ck) or "").strip())
+        _diag_n = sum(1 for _dk in ("NW", "NE", "SE", "SW") if str((phys_bounds or {}).get(_dk) or "").strip())
+        _use_diag_phys = (_card_n == 0 and _diag_n >= 3)
         _nb = {}
         for _k, _v in (phys_bounds or {}).items():
-            _nk = {"NE": "N", "NW": "N", "SE": "S", "SW": "S"}.get(_k, _k) if any(x in (phys_bounds or {}) for x in ("N", "S", "E", "W")) else _k
+            _nk = _k if _use_diag_phys else {"NE": "N", "NW": "N", "SE": "S", "SW": "S"}.get(_k, _k)
             _v = str(_v or "").strip()
             if not _v:
                 continue
