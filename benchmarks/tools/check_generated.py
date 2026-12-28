@@ -69,7 +69,7 @@ def check(test_name, expect):
                     sheet_ents.append(e)
         texts = [plain(e.get('text')) for e in sheet_ents if e['type'] in ('AcDbText', 'AcDbMText')]
         red_pl = [e for e in sheet_ents if e['type'] in ('AcDbPolyline', 'AcDb2dPolyline', 'AcDbLine') and str(e.get('color')) in ('1', '1.0')]
-        red_survey = [e for e in red_pl if 0.35 <= float(e.get('constwidth') or 0) <= 0.62]
+        red_survey = [e for e in red_pl if 0.15 <= float(e.get('constwidth') or 0) <= 0.65]
         gexp = str(expect.get('group', '')).strip()
         try:
             gexp2 = '%02d' % int(re.sub(r'\D', '', gexp)) if gexp else ''

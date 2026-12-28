@@ -30,12 +30,7 @@ def load_plan_lessons(force=False):
 
 
 def select_closest_model(F, info=None):
-    """Pick the closest benchmark reference case for this dossier.
-
-    Flags are derived from the form data (groups, old-plan option, kind, boundaries,
-    area) and scored against every case's extracted traits.  The chosen case drives
-    labels/hatch styling and is recorded in F['_model_case'] for audits.
-    """
+    """Pick the closest benchmark reference case for this dossier."""
     global _ACTIVE_CASE
     L = load_plan_lessons()
     cases = L.get("cases") or []
@@ -52,7 +47,6 @@ def select_closest_model(F, info=None):
     old_enabled = bool(F.get("old_enabled")) or old_case in ("numbered", "unnumbered", "two") or \
         bool(F.get("old_num") or F.get("old_num2")) or ("مطابقة المخطط القديم" in str(F.get("type") or ""))
     old_unnumbered = (old_case == "unnumbered") or bool(F.get("old_unnumbered"))
-    old_num = str(F.get("old_num") or "").strip()
     bnd = F.get("boundaries") or {}
     bkeys = set(str(k).upper() for k in bnd.keys())
     diag = bool(bkeys & {"NW", "NE", "SE", "SW"}) and not (bkeys & {"N", "S", "E", "W"})
@@ -160,7 +154,7 @@ def _red_survey_line_count(ms):
                     cw = float(e.ConstantWidth)
                 except Exception:
                     cw = 0.0
-                if not (0.35 <= cw <= 0.62):
+                if not (0.15 <= cw <= 0.65):
                     continue
                 bb = _ent_bbox(e)
                 if not bb:
@@ -176,8 +170,7 @@ def _red_survey_line_count(ms):
 
 
 def _sync_survey_legend_post(ms):
-    """Drop «حدود مسح الأراضي/المخطط العام» legend + swatch when no red survey line is
-    really inside the map window (checklist: legend must mirror reality)."""
+    """Drop orphan red survey legend + swatch when no red survey line exists in the map."""
     try:
         if _red_survey_line_count(ms) > 0:
             return
@@ -832,7 +825,7 @@ def _add_boundary_labels(doc, ms, ins, scale, info, F, cad_nb=None):
                     is_small = True
         except Exception:
             pass
-        if grp and not is_small:
+        if grp and (not is_small or not cad_nb):
             _place_red_numbers_near_parcel(doc, ms, ins, scale, info, F, max_n=3)
     except Exception as ex:
         print("labels err", ex)
@@ -1230,60 +1223,55 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                 offsets.append((ux * k, uy * k))
                 offsets.append((-uy * k * 0.8, ux * k * 0.8))
                 offsets.append((uy * k * 0.8, -ux * k * 0.8))
+            while rot > math.pi / 2.0:
+                rot -= math.pi
+            while rot <= -math.pi / 2.0:
+                rot += math.pi
+            _cr = abs(math.cos(rot)); _sr = abs(math.sin(rot))
+            _ex = _cr * (w / 2.0) + _sr * (h / 2.0)
+            _ey = _sr * (w / 2.0) + _cr * (h / 2.0)
             for (ox, oy) in offsets:
                 qx = px + ox; qy = py + oy
                 if not (WINDOW[0] + 6 < qx < WINDOW[2] - 6 and WINDOW[1] + 6 < qy < WINDOW[3] - 6):
                     continue
+                rect = (qx - _ex - 1.2, qy - _ey - 1.2, qx + _ex + 1.2, qy + _ey + 1.2)
+                if overlaps(rect, avoid_hatches=avoid_hatches, avoid_parcel=avoid_parcel):
+                    continue
                 t = _add_mtext(ms, qx, qy, text, h, w, color_code=None, att=5, rotation=rot)
                 if not t:
                     continue
-                try:
-                    mn, mx = t.GetBoundingBox()
-                    rect = (float(mn[0]) - 1.0, float(mn[1]) - 1.0, float(mx[0]) + 1.0, float(mx[1]) + 1.0)
-                except Exception:
-                    occupied.append((qx - 5, qy - 2, qx + 5, qy + 2)); return True
-                if not overlaps(rect, avoid_hatches=avoid_hatches, avoid_parcel=avoid_parcel):
-                    occupied.append(rect)
-                    return True
-                try:
-                    t.Delete()
-                except Exception:
-                    pass
+                occupied.append(rect)
+                return True
             return False
-        def place_force(text, px, py, h, w, rot=0.0, avoid_hatches=False, avoid_parcel=False):
-            """Place a label without overlap; search free spots avoiding hatches/parcel first."""
+        def place_force(text, px, py, h, w, rot=0.0, avoid_hatches=True, avoid_parcel=True):
+            """Place a label without overlap; NEVER dump a label on top of hatches/parcel/labels."""
             if place_free(text, px, py, h, w, rot=rot, avoid_hatches=avoid_hatches, avoid_parcel=avoid_parcel):
                 return True
+            while rot > math.pi / 2.0:
+                rot -= math.pi
+            while rot <= -math.pi / 2.0:
+                rot += math.pi
+            _cr = abs(math.cos(rot)); _sr = abs(math.sin(rot))
+            _ex = _cr * (w / 2.0) + _sr * (h / 2.0)
+            _ey = _sr * (w / 2.0) + _cr * (h / 2.0)
             cand = []
-            for k in (6.0, 12.0, 18.0, 25.0, 32.0, 40.0, 48.0):
+            for k in (6.0, 12.0, 18.0, 25.0, 32.0, 40.0, 48.0, 58.0):
                 for deg in range(0, 360, 30):
                     rad = math.radians(deg)
                     cand.append((math.cos(rad) * k, math.sin(rad) * k))
-            # Pass 1: strictly avoid hatches, parcel, and existing texts
             for strict_h in ([True, False] if avoid_hatches else [False]):
                 for (ox, oy) in cand:
                     qx, qy = px + ox, py + oy
                     if not (WINDOW[0] + 6 < qx < WINDOW[2] - 6 and WINDOW[1] + 6 < qy < WINDOW[3] - 6):
                         continue
+                    rect = (qx - _ex - 1.2, qy - _ey - 1.2, qx + _ex + 1.2, qy + _ey + 1.2)
+                    if overlaps(rect, avoid_hatches=strict_h, avoid_parcel=avoid_parcel):
+                        continue
                     t = _add_mtext(ms, qx, qy, text, h, w, color_code=None, att=5, rotation=rot)
                     if not t:
                         continue
-                    try:
-                        mn, mx = t.GetBoundingBox()
-                        rect = (float(mn[0]) - 1.0, float(mn[1]) - 1.0, float(mx[0]) + 1.0, float(mx[1]) + 1.0)
-                    except Exception:
-                        occupied.append((qx - 5, qy - 2, qx + 5, qy + 2)); return True
-                    if not overlaps(rect, avoid_hatches=strict_h, avoid_parcel=avoid_parcel):
-                        occupied.append(rect); return True
-                    try: t.Delete()
-                    except Exception: pass
-            try:
-                t = _add_mtext(ms, px, py, text, h, w, color_code=None, att=5, rotation=rot)
-                if t:
-                    occupied.append((px - 6, py - 2, px + 6, py + 2))
+                    occupied.append(rect)
                     return True
-            except Exception:
-                pass
             return False
 
         # NOTE: Do NOT return early on boundaries here — let rotated building/hatch labels run FIRST
@@ -2536,10 +2524,9 @@ def _rewrite_value(ms, t, new_text, color_code=None, height=None):
 def _rewrite_cartouche_value(doc, ms, texts, value_t, label_rx, new_text, min_gap=3.5, height=None, color_code=None):
     """Rewrite a right-side cartouche value and keep it clear of its colon label.
 
-    Office template value MTEXTs carry a wide layout Width (~102 mm): GetBoundingBox
-    then reports that whole layout box, not the real glyph extent, and Arabic text
-    runs rightwards from the insertion point.  Reset Width to 0, measure the real
-    text, then pull the value left only when it would touch the colon label.
+    Template value MTEXTs carry a wide layout Width (~102 mm); GetBoundingBox reports
+    that layout box rather than real glyph extent.  Reset Width=0, measure the real
+    text, then pull the value left only if it would touch the colon label.
     """
     if not value_t or not str(new_text or "").strip():
         return False
@@ -2659,7 +2646,7 @@ def _fit_ring(kring, rpts):
             rms = math.sqrt(err / 4.0)
             if best is None or rms < best[0]:
                 best = (rms, T)
-        if not best or best[0] > 1.5:
+        if not best or best[0] > 0.85:
             return None
         T = best[1]
         def fn(lon, lat):
@@ -2747,7 +2734,7 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
         if not target:
             target = [(int(F.get("section") or 0), int(F.get("group") or 0))]
         target_set = set(target)
-        # property polygon in raw metres for labels
+        # property polygon in raw metres for labels & sanity gate
         mpts = info.get("main_pts") or []
         try:
             prop_raw = SPoly([(float(x), float(y)) for x, y in mpts]) if len(mpts) >= 3 else None
@@ -2755,18 +2742,152 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
                 prop_raw = prop_raw.buffer(0)
         except Exception:
             prop_raw = None
-        anchor_off = (0.0, 0.0)
+        if prop_raw is None and info.get("green_bb"):
+            try:
+                _gb = info["green_bb"]
+                prop_raw = sbox(float(_gb[0]), float(_gb[1]), float(_gb[2]), float(_gb[3]))
+            except Exception:
+                prop_raw = None
+        base_anchor = (0.0, 0.0)
         try:
             sp0 = info.get("site_pts") or []
             if mpts and sp0 and len(mpts) == len(sp0):
-                anchor_off = (sum(p[0] for p in mpts) / len(mpts) - sum(p[0] for p in sp0) / len(sp0),
-                              sum(p[1] for p in mpts) / len(mpts) - sum(p[1] for p in sp0) / len(sp0))
+                base_anchor = (sum(p[0] for p in mpts) / len(mpts) - sum(p[0] for p in sp0) / len(sp0),
+                               sum(p[1] for p in mpts) / len(mpts) - sum(p[1] for p in sp0) / len(sp0))
         except Exception:
-            anchor_off = (0.0, 0.0)
-        # Apply shared pure-rigid road/building shift (dx_raw, dy_raw) from direct satellite image matching
+            base_anchor = (0.0, 0.0)
+        # Candidate pure-rigid shift (dx_raw, dy_raw) from direct satellite road/building matching.
+        # Only keep it if it improves (or preserves) target-group match with the levant parcel prop_raw!
         sat_shift = _LAST_SAT_SHIFT_RAW if isinstance(_LAST_SAT_SHIFT_RAW, (tuple, list)) and len(_LAST_SAT_SHIFT_RAW) == 2 else (0.0, 0.0)
+        sat_anchor = (base_anchor[0] + float(sat_shift[0]), base_anchor[1] + float(sat_shift[1]))
+
+        def _project_polys(anc):
+            t_list = []
+            o_list = []
+            for p in polys:
+                try:
+                    pp = p.get("pts") or []
+                    if len(pp) < 3:
+                        continue
+                    clon = float(p["clon"]); clat = float(p["clat"])
+                    kx = 111320.0 * math.cos(math.radians(clat))
+                    rc = locate.lonlat_to_raw(geo, clon, clat, anchor_offset=anc)
+                    if not rc:
+                        continue
+                    xs = [q[0] for q in pp]; ys = [q[1] for q in pp]
+                    if rc[0] + max(xs) < rx0 or rc[0] + min(xs) > rx1 or \
+                       rc[1] + max(ys) < ry0 or rc[1] + min(ys) > ry1:
+                        continue
+                    rawpts = []
+                    for dx_, dy_ in pp:
+                        q = locate.lonlat_to_raw(geo, clon + dx_ / kx, clat + dy_ / 111320.0,
+                                                 anchor_offset=anc)
+                        if q:
+                            rawpts.append(q)
+                    if len(rawpts) < 3:
+                        continue
+                    gp = SPoly(rawpts)
+                    if not gp.is_valid:
+                        gp = gp.buffer(0)
+                    if gp.is_empty or gp.area < 5.0:
+                        continue
+                    inter = gp.intersection(win_raw)
+                    if inter.is_empty:
+                        continue
+                    is_t = (int(p.get("se") or 0), int(p.get("il") or 0)) in target_set
+                    if is_t:
+                        t_list.append((p, rawpts, gp, inter))
+                    else:
+                        o_list.append((p, rawpts, gp, inter))
+                except Exception:
+                    pass
+            return t_list, o_list
+
+        def _best_target_score(t_list):
+            if not t_list or prop_raw is None or prop_raw.is_empty:
+                return (0.0, -1e9, None)
+            pc = prop_raw.centroid
+            best_s = (0.0, -1e9, None)
+            for item in t_list:
+                gp = item[2]
+                if gp.area > 4000.0:
+                    continue
+                try:
+                    ia = float(gp.intersection(prop_raw).area)
+                    ua = float(gp.union(prop_raw).area)
+                    iou = ia / max(ua, 1e-6)
+                    d_c = float(gp.centroid.distance(pc))
+                    sc = (iou, -d_c, item)
+                    if sc[:2] > best_s[:2]:
+                        best_s = sc
+                except Exception:
+                    pass
+            return best_s
+
+        anchor_off = base_anchor
+        target_polys, other_polys = _project_polys(base_anchor)
+        base_sc = _best_target_score(target_polys)
         if sat_shift[0] or sat_shift[1]:
-            anchor_off = (anchor_off[0] + float(sat_shift[0]), anchor_off[1] + float(sat_shift[1]))
+            t_sat, o_sat = _project_polys(sat_anchor)
+            sat_sc = _best_target_score(t_sat)
+            # Reject satellite shift if it pulls the target group AWAY from the green parcel!
+            if sat_sc[2] is not None and (sat_sc[0] > base_sc[0] + 0.02 or (sat_sc[0] >= base_sc[0] - 0.02 and sat_sc[1] > base_sc[1] + 0.5)):
+                anchor_off = sat_anchor
+                target_polys, other_polys = t_sat, o_sat
+                base_sc = sat_sc
+
+        # Pure RIGID sanity gate (NEVER rescale or distort!).
+        # Deduplicate target polygons by (se, il) and strictly require proximity/overlap with prop_raw
+        # — this completely eliminates detached floating duplicate groups (e.g. a stray "130"+"56" in empty space).
+        max_grp_area = 4000.0
+        max_neighbors = 4
+        nb_margin_m = 3.0
+        selected_targets = []
+        if prop_raw is not None and not prop_raw.is_empty:
+            best_by_key = {}
+            for item in target_polys:
+                p, rp, gp, it = item
+                if gp.area > max_grp_area:
+                    continue
+                try:
+                    d_p = float(gp.distance(prop_raw))
+                    ia = float(gp.intersection(prop_raw).area)
+                    ua = float(gp.union(prop_raw).area)
+                    iou = ia / max(ua, 1e-6)
+                except Exception:
+                    continue
+                if d_p > 5.0:
+                    continue
+                key = (int(p.get("se") or 0), int(p.get("il") or 0))
+                score = (iou, ia, -d_p)
+                if key not in best_by_key or score > best_by_key[key][0]:
+                    best_by_key[key] = (score, item)
+            selected_targets = [v[1] for v in best_by_key.values()]
+
+            # Hard quality gate (supports single & multi-group parcels):
+            # If the union of aligned target group(s) still cuts crookedly across roads/walls
+            # (low IoU / coverage), do NOT dump distorted red rectangles on the A3 plan!
+            # Cleanly return [] so the plan stays crisp like the كوسة صالح reference with red numbers outside.
+            if not selected_targets:
+                return rings_out
+            try:
+                from shapely.ops import unary_union as _uu_check
+                tgt_union = _uu_check([gp for (_, _, gp, _) in selected_targets])
+                u_ia = float(tgt_union.intersection(prop_raw).area)
+                u_ua = float(tgt_union.union(prop_raw).area)
+                u_iou = u_ia / max(u_ua, 1e-6)
+                u_cov = u_ia / max(float(prop_raw.area), 1e-6)
+            except Exception:
+                u_iou = max(float(gp.intersection(prop_raw).area) / max(float(gp.union(prop_raw).area), 1e-6)
+                            for (_, _, gp, _) in selected_targets)
+                u_cov = max(float(gp.intersection(prop_raw).area) / max(float(prop_raw.area), 1e-6)
+                            for (_, _, gp, _) in selected_targets)
+            if u_iou < 0.55 and u_cov < 0.78:
+                print("survey extract skipped: poor parcel union IoU=", round(u_iou, 3), "cov=", round(u_cov, 3), flush=True)
+                return rings_out
+        else:
+            return rings_out
+
         win_raw = sbox(rx0, ry0, rx1, ry1)
         seen_segs = set()
         visible = []
@@ -2796,63 +2917,19 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
                     pl.Color = color_code
                 except Exception:
                     pass
-        target_polys = []
-        other_polys = []
-        for p in polys:
-            try:
-                pp = p.get("pts") or []
-                if len(pp) < 3:
-                    continue
-                clon = float(p["clon"]); clat = float(p["clat"])
-                kx = 111320.0 * math.cos(math.radians(clat))
-                # raw bbox without transforming every vertex
-                rc = locate.lonlat_to_raw(geo, clon, clat, anchor_offset=anchor_off)
-                if not rc:
-                    continue
-                xs = [q[0] for q in pp]; ys = [q[1] for q in pp]
-                if rc[0] + max(xs) < rx0 or rc[0] + min(xs) > rx1 or \
-                   rc[1] + max(ys) < ry0 or rc[1] + min(ys) > ry1:
-                    continue
-                rawpts = []
-                for dx_, dy_ in pp:
-                    q = locate.lonlat_to_raw(geo, clon + dx_ / kx, clat + dy_ / 111320.0,
-                                             anchor_offset=anchor_off)
-                    if q:
-                        rawpts.append(q)
-                if len(rawpts) < 3:
-                    continue
-                gp = SPoly(rawpts)
-                if not gp.is_valid:
-                    gp = gp.buffer(0)
-                inter = gp.intersection(win_raw)
-                if inter.is_empty:
-                    continue
-                is_t = (int(p.get("se") or 0), int(p.get("il") or 0)) in target_set
-                if is_t:
-                    target_polys.append((p, rawpts, gp, inter))
-                else:
-                    other_polys.append((p, rawpts, gp, inter))
-            except Exception:
-                pass
-        # Draw ONLY the property's own ownership group(s) + a few immediate adjacent neighbor groups
-        # (NEVER dump the entire communal survey plan randomly inside the A3 frame).
-        max_grp_area = 4000.0
-        max_neighbors = 4
-        nb_margin_m = 12.0
-        selected_targets = [(p, rp, gp, it) for (p, rp, gp, it) in target_polys if gp.area <= max_grp_area]
+
         ref_geom = prop_raw
-        if selected_targets:
-            try:
-                from shapely.ops import unary_union
-                u_parts = [gp for (_, _, gp, _) in selected_targets]
-                if ref_geom is not None:
-                    u_parts.append(ref_geom)
-                ref_geom = unary_union(u_parts)
-            except Exception:
-                pass
+        try:
+            from shapely.ops import unary_union
+            u_parts = [gp for (_, _, gp, _) in selected_targets]
+            if ref_geom is not None:
+                u_parts.append(ref_geom)
+            ref_geom = unary_union(u_parts)
+        except Exception:
+            pass
         selected_neighbors = []
         if ref_geom is not None and not ref_geom.is_empty:
-            cands_nb = []
+            nb_by_key = {}
             for (p, rp, gp, it) in other_polys:
                 if gp.area > max_grp_area:
                     continue
@@ -2860,139 +2937,65 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
                     d_m = float(gp.distance(ref_geom))
                 except Exception:
                     continue
-                if d_m <= nb_margin_m:
-                    cands_nb.append((d_m, gp.area, p, rp, gp, it))
-            cands_nb.sort(key=lambda z: (z[0], z[1]))
+                if d_m > nb_margin_m:
+                    continue
+                key = (int(p.get("se") or 0), int(p.get("il") or 0))
+                cand = (d_m, gp.area, p, rp, gp, it)
+                if key not in nb_by_key or cand[:2] < nb_by_key[key][:2]:
+                    nb_by_key[key] = cand
+            cands_nb = sorted(nb_by_key.values(), key=lambda z: (z[0], z[1]))
             selected_neighbors = [(p, rp, gp, it) for (_, _, p, rp, gp, it) in cands_nb[:max_neighbors]]
+
+        # Use crisp thin red lines (0.22 mm) instead of heavy 0.5 mm bars that obscure walls
         for (p, rawpts, gp, inter) in selected_targets:
-            _emit(rawpts, 0.5)
+            _emit(rawpts, 0.22)
             rings_out.append((rawpts, int(p.get("il") or 0)))
             visible.append((0, p, gp, inter, False))
         for (p, rawpts, gp, inter) in selected_neighbors:
-            _emit(rawpts, 0.5)
-            hous = False
-            try:
-                mm = core.mdb_lookup(co, int(p.get("se") or 0), int(p.get("il") or 0)) or {}
-                dr = str((mm.get("fimeuble") or {}).get("droit") or "").lower()
-                pc0 = (mm.get("parcelles") or [{}])[0] or {}
-                use = (str(pc0.get("exploit") or "") + " " + str(pc0.get("objet") or "")).lower()
-                hous = ("habitation" in use) or ("logement" in use) or ("priv" in dr)
-            except Exception:
-                hous = False
-            visible.append((1, p, gp, inter, hous))
-        # group numbers: inside each part of the green parcel (target groups) + a few neighbours
+            _emit(rawpts, 0.22)
+            visible.append((1, p, gp, inter, False))
+
+        # Place ONLY clean red neighbor group numbers strictly outside prop_raw
+        # (never stamp "مساكن خاصة" here — _add_context_labels handles ALL Arabic labels with full collision avoidance!)
         placed_txt = []
-        def _add_lbl(txt, rawpt, h=2.8, col=1, margin=6):
+        prop_p_buf = prop_raw.buffer(2.5) if prop_raw is not None else None
+        def _add_lbl(txt, rawpt, h=2.5, col=1, margin=8):
             try:
+                if prop_p_buf is not None and prop_p_buf.contains(SPoint(rawpt[0], rawpt[1])):
+                    return
                 px = float(ins[0]) + float(scale) * rawpt[0]
                 py = float(ins[1]) + float(scale) * rawpt[1]
                 if not (rect[0] + margin < px < rect[2] - margin and rect[1] + margin < py < rect[3] - margin):
                     return
-                if any(math.hypot(px - q[0], py - q[1]) < 10.0 for q in placed_txt):
+                if any(math.hypot(px - q[0], py - q[1]) < 12.0 for q in placed_txt):
                     return
                 t = _add_mtext(ms, px, py, txt, h, 0.0, color_code=col, att=5)
                 if t:
                     placed_txt.append((px, py, txt))
             except Exception:
                 pass
-        # learned context word from the closest model dossier (data/plan_lessons.json)
-        ctx_housing = "مساكن خاصة"
-        try:
-            import os, json as _json
-            _lp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "plan_lessons.json")
-            if os.path.exists(_lp):
-                _L = _json.load(open(_lp, "r", encoding="utf-8"))
-                ctx_housing = (_L.get("labels") or {}).get("housing") or ctx_housing
-        except Exception:
-            pass
-        targets_done = set()
-        for rank, p, gp, inter, hous in sorted(visible, key=lambda z: z[0]):
-            key = (int(p.get("se") or 0), int(p.get("il") or 0))
-            try:
-                if key in target_set:
-                    if key in targets_done:
-                        continue
-                    targets_done.add(key)
-                    lab = pad2_num(p.get("il")) if 'pad2_num' in globals() else _pad2(int(p.get("il") or 0))
-                    # put the number inside the parcel's share of this group when it overlaps it
-                    pt = None
-                    if prop_raw is not None:
-                        oi = gp.intersection(prop_raw)
-                        if not oi.is_empty:
-                            rp = oi.representative_point()
-                            pt = (rp.x, rp.y)
-                    if pt is None:
-                        rp = inter.representative_point(); pt = (rp.x, rp.y)
-                    _add_lbl(lab, pt, h=3.0, col=1)
-            except Exception:
-                pass
-        # a few neighbour group numbers (nearest to the parcel), kept subtle
-        nlab = 0
         mcx = sum(float(x) for x, y in mpts) / len(mpts) if mpts else (rx0 + rx1) / 2.0
         mcy = sum(float(y) for x, y in mpts) / len(mpts) if mpts else (ry0 + ry1) / 2.0
         cand_nb = []
-        for prio, p, gp, inter, hous in visible:
+        for prio, p, gp, inter, _hous in visible:
             if prio == 0:
                 continue
             try:
                 rp = inter.representative_point()
                 d = math.hypot(rp.x - mcx, rp.y - mcy)
-                cand_nb.append((d, p, (rp.x, rp.y), inter, hous))
+                cand_nb.append((d, p, (rp.x, rp.y)))
             except Exception:
                 pass
         cand_nb.sort(key=lambda z: z[0])
-        for d, p, pt, inter, hous in cand_nb:
-            if nlab >= 8:
+        nlab = 0
+        for d, p, pt in cand_nb:
+            if nlab >= max_neighbors:
                 break
             lab = _pad2(int(p.get("il") or 0))
             before = len(placed_txt)
             _add_lbl(lab, pt, h=2.5, col=1)
             if len(placed_txt) > before:
                 nlab += 1
-            # context label «مساكن خاصة» like model 3203 around housing neighbours
-            if hous:
-                placed_ctx = False
-                try:
-                    minx, miny, maxx, maxy = inter.bounds
-                    cands = []
-                    gnx = max(4, min(30, int((maxx - minx) / 2.2)))
-                    gny = max(4, min(30, int((maxy - miny) / 2.2)))
-                    for ix in range(gnx + 1):
-                        for iy in range(gny + 1):
-                            qx = minx + (maxx - minx) * ix / gnx
-                            qy = miny + (maxy - miny) * iy / gny
-                            xp = float(ins[0]) + float(scale) * qx
-                            yp = float(ins[1]) + float(scale) * qy
-                            if not (rect[0] + 12 < xp < rect[2] - 12 and rect[1] + 14 < yp < rect[3] - 8):
-                                continue
-                            if not inter.contains(SPoint(qx, qy)):
-                                continue
-                            cands.append((math.hypot(xp - (float(ins[0]) + float(scale) * mcx),
-                                                     yp - (float(ins[1]) + float(scale) * mcy)), qx, qy))
-                    cands.sort(key=lambda z: z[0])
-                    # try the nearest-to-parcel free positions first
-                    for _, qx, qy in cands[:180]:
-                        before2 = len(placed_txt)
-                        _add_lbl(ctx_housing, (qx, qy), h=3.0, col=256, margin=14)
-                        if len(placed_txt) > before2:
-                            placed_ctx = True
-                            break
-                except Exception:
-                    pass
-                if not placed_ctx:
-                    # fallback offsets in raw metres around the representative point
-                    for off in ((11.0, 7.0), (-11.0, 7.0), (11.0, -7.0), (-11.0, -7.0),
-                                (0.0, 15.0), (0.0, -15.0), (20.0, 0.0), (-20.0, 0.0), (0.0, 0.0)):
-                        try:
-                            qx = pt[0] + off[0]; qy = pt[1] + off[1]
-                            if not inter.contains(SPoint(qx, qy)):
-                                continue
-                            before2 = len(placed_txt)
-                            _add_lbl(ctx_housing, (qx, qy), h=3.0, col=256, margin=14)
-                            if len(placed_txt) > before2:
-                                break
-                        except Exception:
-                            pass
     except Exception as ex:
         print("survey extract err", ex)
     return rings_out
@@ -3077,31 +3080,47 @@ def _add_cadastral_overlay(doc, ms, ins, scale, info, F, satellite_jpg=None):
                     _add_mtext(ms, sum(xs) / len(xs), sum(ys) / len(ys), _pad2(il), 3.0, 0.0, color_code=1, att=5)
                 except Exception:
                     pass
-        # target group matched boundary in red
-        draw_ring(kring, grp, width=0.15, draw_label=True)
-        # small neighbours only
+        # target group matched boundary in crisp thin red (no duplicate label over green "جزء")
+        draw_ring(kring, grp, width=0.22, draw_label=False)
+        # up to 4 immediate adjacent small neighbours only (<= 3.0 m away, deduplicated)
+        try:
+            from shapely.geometry import Polygon as _SPf
+            _tgt_p = _SPf([T(float(lon), float(lat)) for lon, lat in kring])
+            if not _tgt_p.is_valid:
+                _tgt_p = _tgt_p.buffer(0)
+        except Exception:
+            _tgt_p = None
+        seen_nb = {int(grp or 0)}
+        nb_drawn = 0
         for nb in (km.get("neighbors") or []):
+            if nb_drawn >= 4:
+                break
+            nb_il = int(nb.get("il") or 0)
+            if nb_il in seen_nb:
+                continue
             ring = nb.get("ring") or []
+            if len(ring) < 3:
+                continue
             try:
-                r_area = 0.0
-                if len(ring) >= 3:
-                    lat0 = sum(float(p[1]) for p in ring) / len(ring)
-                    s2 = 0.0
-                    for i in range(len(ring)):
-                        x1, y1 = ring[i]; x2, y2 = ring[(i + 1) % len(ring)]
-                        s2 += float(x1) * float(y2) - float(x2) * float(y1)
-                    r_area = abs(s2) / 2.0 * 111320.0 * 111320.0 * math.cos(math.radians(lat0))
-                if r_area > 3000.0:
-                    # far boundaries: only the number, placed toward the neighbour direction
-                    rx, ry = T(float(nb["ring"][0][0]), float(nb["ring"][0][1]))
-                    try:
-                        _add_mtext(ms, ins[0] + scale * rx, ins[1] + scale * ry, _pad2(nb.get("il")), 3.0, 0.0, color_code=1, att=5)
-                    except Exception:
-                        pass
+                lat0 = sum(float(p[1]) for p in ring) / len(ring)
+                s2 = 0.0
+                for i in range(len(ring)):
+                    x1, y1 = ring[i]; x2, y2 = ring[(i + 1) % len(ring)]
+                    s2 += float(x1) * float(y2) - float(x2) * float(y1)
+                r_area = abs(s2) / 2.0 * 111320.0 * 111320.0 * math.cos(math.radians(lat0))
+                if r_area > 4000.0:
                     continue
+                if _tgt_p is not None:
+                    _nb_p = _SPf([T(float(lon), float(lat)) for lon, lat in ring])
+                    if not _nb_p.is_valid:
+                        _nb_p = _nb_p.buffer(0)
+                    if float(_nb_p.distance(_tgt_p)) > 3.0:
+                        continue
             except Exception:
-                pass
-            draw_ring(ring, nb.get("il"), width=0.15, draw_label=True)
+                continue
+            seen_nb.add(nb_il)
+            draw_ring(ring, nb_il, width=0.22, draw_label=True)
+            nb_drawn += 1
         # re-draw the levant parcel boundary on top in thick green
         try:
             flat = []
@@ -3842,7 +3861,6 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
                     except Exception:
                         _saved = True
                     if not _saved:
-                        # never discard the user's unsaved edits: write the new plan beside it
                         alt = os.path.splitext(out_dwg)[0] + "_جديد.dwg"
                         print("PV.dwg modified & unsaved; using " + alt, flush=True)
                         out_dwg = alt
