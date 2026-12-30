@@ -474,12 +474,43 @@ def fetch_hi_res(info, geo, out_path, zoom=20, factor=3.5):
         else:
             bx0, by0, bx1, by1 = rbb
         fw, fh = max(bx1 - bx0, 20.0), max(by1 - by0, 20.0)
+        # The geo transform's raw coordinates & anchor_raw refer to the Google raster block
+        # (the site copy inside raster_bb), NOT to the levant paper frame.  Centring the mosaic
+        # on the frame put the parcel outside the image on dossiers where frame and raster are
+        # apart (6778-DJABER: frame x 90..523, raster x 523..1747, parcel x 1066..1102).
+        # Centre on the geolocated anchor/the site copy, and make sure it is fully covered.
+        rb0 = info.get("raster_bb")
         cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
+        try:
+            ar = t.get("anchor_raw")
+            if ar and len(ar) >= 2 and abs(float(ar[0])) + abs(float(ar[1])) > 1e-6:
+                cx, cy = float(ar[0]), float(ar[1])
+        except Exception:
+            pass
+        for _kbb in ("site_green_bb", "green_bb"):
+            _bb = info.get(_kbb)
+            if _bb and len(_bb) == 4:
+                _gx, _gy = (float(_bb[0]) + float(_bb[2])) / 2.0, (float(_bb[1]) + float(_bb[3])) / 2.0
+                if rb0 and (rb0[0] - 5 <= _gx <= rb0[2] + 5 and rb0[1] - 5 <= _gy <= rb0[3] + 5):
+                    cx, cy = _gx, _gy
+                    break
         want_w = max(fw * float(factor), 240.0)
         want_h = max(fh * float(factor), 180.0)
         # keep aspect of the frame if it is very elongated
         if fw / fh > 2.2:
             want_h = max(want_w * (fh / fw), 140.0)
+        # guarantee the reference area (raster + parcel copy) and the frame are inside with margin
+        for _bb in (rb0, info.get("site_green_bb"), info.get("green_bb")):
+            if not _bb or len(_bb) != 4:
+                continue
+            _x0, _y0, _x1, _y1 = [float(v) for v in _bb]
+            want_w = max(want_w, 2.0 * max(cx - _x0, _x1 - cx) + 40.0)
+            want_h = max(want_h, 2.0 * max(cy - _y0, _y1 - cy) + 40.0)
+        # keep original frame+site footprint aspect reasonable and cover the frame too
+        if fr and fr[1]:
+            _fx0, _fy0, _fx1, _fy1 = [float(v) for v in fr[1]]
+            want_w = max(want_w, 2.0 * max(cx - _fx0, _fx1 - cx) + 40.0)
+            want_h = max(want_h, 2.0 * max(cy - _fy0, _fy1 - cy) + 40.0)
         rx0n, rx1n = cx - want_w / 2.0, cx + want_w / 2.0
         ry0n, ry1n = cy - want_h / 2.0, cy + want_h / 2.0
         z0 = int(t.get("z") or 16)
@@ -697,3 +728,204 @@ def detect_context_labels(info, g_path, co):
     except Exception as ex:
         print("ctx err", ex)
         return []
+
+
+# ---------------- per-side boundaries from Google Maps satellite (fallback when plan unclear) ----------------
+_GBND_CACHE = os.path.join(CACHE_DIR, "google_bounds_cache.json")
+_GBND_ALLOWED = ("طريق معبد", "طريق", "مسلك ريفي", "ممر", "واد", "مسكن مجاور")
+_GBND_EMPTY = ("", "فراغ", "أرض فضاء", "ارض فضاء", "فضاء", "أرض فارغة", "ارض فارغة", "أرض بيضاء",
+               "حقل", "فائض", "لا شيء", "بدون", "لا يوجد", "none", "empty", "null", "-")
+_GBND_SYN = {
+    "طريق معبدة": "طريق معبد", "طريق اسفلتي": "طريق معبد", "طريق أسفلت": "طريق معبد",
+    "شارع": "طريق", "طريق ترابي": "مسلك ريفي", "مسار": "مسلك ريفي", "مسلك": "مسلك ريفي",
+    "وادي": "واد", "مجاري مائية": "واد", "منزل": "مسكن مجاور", "بناء": "مسكن مجاور",
+    "مبنى": "مسكن مجاور", "مسكن": "مسكن مجاور", "جدار": "مسكن مجاور",
+}
+
+
+def _gbnd_load():
+    try:
+        return json.load(open(_GBND_CACHE, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _gbnd_save(c):
+    try:
+        json.dump(c, open(_GBND_CACHE, "w", encoding="utf-8"), ensure_ascii=False)
+    except Exception:
+        pass
+
+
+def detect_boundaries_google(info, g_path, co, unit_k=1.0):
+    """Open the Google satellite view around the parcel (outline drawn on it) and ask the
+    vision model what borders each side N/E/S/W.  Used by cadplan when the levant drawing
+    does not give a clear/complete boundary picture."""
+    try:
+        if not (info and g_path and os.path.exists(g_path) and co):
+            return {}
+        rbb = info.get("raster_bb")
+        main_pts = info.get("main_pts") or []
+        site_pts = info.get("site_pts") or []
+        # the parcel outline drawn ON the Google raster is site_pts (its translated duplicate on the plot)
+        mpts = site_pts if len(site_pts) >= 3 else main_pts
+        if not rbb or len(mpts) < 3:
+            return {}
+        geo = locate(info, g_path, co)
+        if not geo or not geo.get("ok"):
+            return {}
+        key = None
+        cache = {}
+        try:
+            st = os.stat(g_path)
+            ph = hashlib.sha1(json.dumps([[round(float(p[0]), 1), round(float(p[1]), 1)] for p in mpts[:24]]).encode()).hexdigest()[:12]
+            key = hashlib.sha1(f"gbndv4|{st.st_size}|{int(st.st_mtime)}|{geo.get('lat'):.7f}|{geo.get('lon'):.7f}|{ph}|{co}".encode()).hexdigest()[:18]
+            cache = _gbnd_load()
+            if key in cache:
+                return cache[key] or {}
+        except Exception:
+            key = None
+        import base64
+        from PIL import Image, ImageDraw
+        Image.MAX_IMAGE_PIXELS = None
+        try:
+            uk = max(0.05, float(unit_k or 1.0))
+        except Exception:
+            uk = 1.0
+        rx0, ry0, rx1, ry1 = [float(v) for v in rbb]
+        xs = [float(p[0]) for p in mpts]; ys = [float(p[1]) for p in mpts]
+        pcx = (min(xs) + max(xs)) / 2.0; pcy = (min(ys) + max(ys)) / 2.0
+        span = max(max(xs) - min(xs), max(ys) - min(ys), 1.0)
+        # tighter neighbourhood around the parcel (~45 m minimum radius) in raw drawing units
+        half = max(42.0 * uk, span * 1.15)
+        im = Image.open(g_path).convert("RGB")
+        W, H = im.size
+        mppx = (rx1 - rx0) / max(W, 1)
+        mppy = (ry1 - ry0) / max(H, 1)
+
+        def to_px(x, y):
+            return ((x - rx0) / (rx1 - rx0) * W, (ry1 - y) / (ry1 - ry0) * H)
+        cx, cy = to_px(pcx, pcy)
+        rx_px = half / mppx; ry_px = half / mppy
+        cx0 = int(max(0, cx - rx_px)); cy0 = int(max(0, cy - ry_px))
+        cx1 = int(min(W, cx + rx_px)); cy1 = int(min(H, cy + ry_px))
+        if cx1 - cx0 < 120 or cy1 - cy0 < 120:
+            return {}
+        crop = im.crop((cx0, cy0, cx1, cy1))
+        ow = 1200
+        oh = max(300, int(round(crop.height * ow / float(crop.width))))
+        crop = crop.resize((ow, oh), Image.LANCZOS)
+        sx = ow / float(cx1 - cx0); sy = oh / float(cy1 - cy0)
+        dr = ImageDraw.Draw(crop)
+        poly = []
+        for p in mpts:
+            u, v = to_px(float(p[0]), float(p[1]))
+            poly.append(((u - cx0) * sx, (v - cy0) * sy))
+        lw = max(5, ow // 170)
+        if len(poly) >= 3:
+            dr.line(poly + [poly[0]], fill=(255, 0, 255), width=lw)
+            for (ux, vy) in poly:
+                rr = lw * 1.3
+                dr.ellipse((ux - rr, vy - rr, ux + rr, vy + rr), fill=(255, 255, 0), outline=(255, 0, 255))
+            # four cardinal arrows starting at the parcel centre, exiting through its boundary outward
+            try:
+                from PIL import ImageFont
+                fnt = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", max(30, ow // 24))
+            except Exception:
+                fnt = None
+            mx_c = sum(float(p[0]) for p in mpts) / len(mpts)
+            my_c = sum(float(p[1]) for p in mpts) / len(mpts)
+            for sd_l, (nx_, ny_) in (("N", (0.0, 1.0)), ("E", (1.0, 0.0)),
+                                     ("S", (0.0, -1.0)), ("W", (-1.0, 0.0))):
+                u0, v0 = to_px(mx_c, my_c)
+                u0 = (u0 - cx0) * sx; v0 = (v0 - cy0) * sy
+                u1, v1 = to_px(mx_c + nx_ * half * 0.56, my_c + ny_ * half * 0.56)
+                u1 = (u1 - cx0) * sx; v1 = (v1 - cy0) * sy
+                dr.line([(u0, v0), (u1, v1)], fill=(0, 255, 255), width=max(5, lw))
+                hx_ = u1 - u0; hy_ = v1 - v0; hl_ = math.hypot(hx_, hy_) or 1.0
+                ux_ = hx_ / hl_; uy_ = hy_ / hl_
+                p1 = (u1 - ux_ * 20 - uy_ * 11, v1 - uy_ * 20 + ux_ * 11)
+                p2 = (u1 - ux_ * 20 + uy_ * 11, v1 - uy_ * 20 - ux_ * 11)
+                dr.polygon([(u1, v1), p1, p2], fill=(0, 255, 255))
+                if fnt:
+                    bb_ = dr.textbbox((0, 0), sd_l, font=fnt)
+                    tw_ = bb_[2] - bb_[0]; th_ = bb_[3] - bb_[1]
+                    tx_ = u1 + ux_ * 22 - tw_ / 2.0
+                    ty_ = v1 + uy_ * 22 - th_ / 2.0 - 4
+                    dr.rectangle((tx_ - 7, ty_ - 5, tx_ + tw_ + 7, ty_ + th_ + 9), fill=(0, 0, 0))
+                    dr.text((tx_, ty_), sd_l, fill=(255, 255, 0), font=fnt)
+        tmp = os.path.join(CACHE_DIR, "bounds_tmp.jpg")
+        crop.save(tmp, quality=92)
+        key_api = _deepseek_key()
+        if not key_api:
+            return {}
+        b64 = base64.b64encode(open(tmp, "rb").read()).decode()
+        prompt = (
+            "هذه صورة Google Maps جوية (الأقمار الصناعية) لموقع العقار، والشمال أعلى الصورة. "
+            "العقار المطلوب محدد بإطار بنفسجي/وردي سميك مع نقاط صفراء في زواياه. "
+            "من كل ضلع من أضلاع العقار يوجد سهم سماوي يشير إلى الخارج ومعه حرف أسود في مربع (N = جهة الشمال، E = الشرق، S = الجنوب، W = الغرب). "
+            "المطلوب: اتبع كل سهم وحدد ما يوجد مباشرة خارج العقار في اتجاه رأس السهم (الشيء الملاصق للحد أو تفصله مسافة صغيرة جدا فقط)، لا تنظر داخل الإطار البنفسجي. "
+            "اختر لكل جهة اسما واحدا فقط حرفيا من هذه القائمة: "
+            "'طريق معبد' (طريق أسفلتي واسع سيارات)، 'طريق' (طريق/شارع ممهد أو أسفلتي)، 'مسلك ريفي' (مسار ترابي ضيق)، 'ممر' (ممر ضيق بين الجدران)، "
+            "'واد' (مجري مياه/وادي)، 'مسكن مجاور' (بناء/جدار منزل ملاصق). "
+            "قواعد: إذا كان الطريق ملاصقا للحد فأجب 'طريق' أو 'طريق معبد' وليس 'مسكن مجاور' حتى لو وجد منزل خلف الطريق. "
+            "إذا كان بناء أو جدار منزل ملاصقا للحد فأجب 'مسكن مجاور'. "
+            "إذا كانت الجهة فراغا/أرضا فارغة/حقلا بدون طريق ولا بناء ملاصق فلا تكتب أي تسمية وأجب بقيمة فارغة \"\" (ولا تكتب أرض فضاء ولا فائض نهائيا). "
+            "أعد JSON فقط بهذا الشكل دون أي كلام آخر: {\"N\":\"...\",\"E\":\"...\",\"S\":\"...\",\"W\":\"...\"}"
+        )
+        body = {"model": "deepseek-flash", "reasoning_effort": "low", "max_tokens": 16000,
+                "messages": [{"role": "user", "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + b64}}]}]}
+        m = None
+        txt = ""
+        for attempt in range(2):
+            req = urllib.request.Request("https://api.deepseek.com/v1/chat/completions",
+                                         data=json.dumps(body).encode(),
+                                         headers={"Authorization": "Bearer " + key_api, "Content-Type": "application/json"})
+            resp = json.load(urllib.request.urlopen(req, timeout=150))
+            try:
+                _ch = resp.get("choices") if isinstance(resp, dict) else None
+                _first = _ch[0] if (_ch and isinstance(_ch[0], dict)) else {}
+                msg = _first.get("message") if isinstance(_first.get("message"), dict) else {}
+            except Exception:
+                _first = {}; msg = {}
+            txt = msg.get("content") or ""
+            if not isinstance(txt, str):
+                txt = str(txt)
+            m = re.search(r"\{.*\}", txt, re.S)
+            if m:
+                break
+            print("google bounds retry, finish=", _first.get("finish_reason"),
+                  "len=", len(txt), "resp=", str(resp)[:200], flush=True)
+        if not m:
+            print("google bounds: no JSON", txt[:160], flush=True)
+            return {}
+        raw = json.loads(m.group(0))
+        # accept Arabic key variants
+        kmap = {"N": "N", "E": "E", "S": "S", "W": "W", "شمال": "N", "شرق": "E", "جنوب": "S", "غرب": "W",
+                "north": "N", "east": "E", "south": "S", "west": "W"}
+        out = {}
+        for k, v in (raw or {}).items():
+            kk = kmap.get(str(k).strip().upper(), kmap.get(str(k).strip()))
+            if not kk:
+                continue
+            vv = re.sub(r"\s+", " ", str(v or "")).strip().strip(".,،")
+            if vv in _GBND_EMPTY:
+                out[kk] = ""
+                continue
+            if vv in _GBND_SYN:
+                vv = _GBND_SYN[vv]
+            if vv in _GBND_ALLOWED:
+                out[kk] = vv
+        print("google map boundaries:", out, flush=True)
+        if key:
+            cache[key] = out; _gbnd_save(cache)
+        return out
+    except Exception as ex:
+        print("google bounds err", repr(ex), flush=True)
+        try:
+            import traceback; traceback.print_exc()
+        except Exception:
+            pass
+        return {}

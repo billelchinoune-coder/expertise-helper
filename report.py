@@ -234,7 +234,20 @@ def generate_report(template_path, out_path, F):
         elif t.startswith("البلديه"):
             set_labeled_para(p, "البلدية:", f" {F.get('commune','')}.")
         elif t.startswith("الطالب"):
-            set_labeled_para(p, "الطالب:", f" {F.get('demandeur','')}.")
+            _apps = F.get("applicants") or []
+            if len(_apps) >= 2:
+                _names = [str(a.get("name") or "").strip() for a in _apps if str(a.get("name") or "").strip()]
+                set_labeled_para(p, "الطالبان:", f" - {_names[0]}.")
+                _cur = p
+                for _nm in _names[1:]:
+                    _np = _insert_after(_cur, " - " + _nm + ".")
+                    try:
+                        set_para_text(_np, " - " + _nm + ".")
+                    except Exception:
+                        pass
+                    _cur = _np
+            else:
+                set_labeled_para(p, "الطالب:", f" {F.get('demandeur','')}.")
 
     # helper: next non-empty paragraph after a short section heading (robust across templates)
     def _next_after_heading(kw_norm):
@@ -258,7 +271,19 @@ def generate_report(template_path, out_path, F):
     if rp is None:
         rp = _next_after_heading(_norm("استلام الملف"))
     if rp is not None:
-        set_para_text(rp, F.get("receive_par", _ptext(rp)))
+        _rpars = F.get("receive_pars")
+        if isinstance(_rpars, (list, tuple)) and len(_rpars) >= 2:
+            set_para_text(rp, _rpars[0])
+            _cur = rp
+            for _rt in _rpars[1:]:
+                _np = _insert_after(_cur, _rt)
+                try:
+                    set_para_text(_np, _rt)
+                except Exception:
+                    pass
+                _cur = _np
+        else:
+            set_para_text(rp, F.get("receive_par", _ptext(rp)))
 
     # 3. inspection paragraph: match text OR paragraph right after «المعاينة الميدانية» heading
     ip = None
@@ -320,7 +345,16 @@ def generate_report(template_path, out_path, F):
         if not key:
             continue
         val = str(bmap.get(key) or "").strip()
-        set_labeled_para(p, BOUND_LABELS[key] + ":", (" " + val + ".") if val else " .")
+        if val in ("أرض فضاء", "فضاء"):
+            val = ""
+        if not val:
+            # vacant side → write nothing at all (remove the whole «من ...:» paragraph)
+            try:
+                p._p.getparent().remove(p._p)
+            except Exception:
+                pass
+            continue
+        set_labeled_para(p, BOUND_LABELS[key] + ":", " " + val + ".")
 
     # 5b. location sentence in "الموقع و الحدود"
     for p in paras:

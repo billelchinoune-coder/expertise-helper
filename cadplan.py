@@ -203,8 +203,9 @@ def _sync_survey_legend_post(ms):
                         if not bb:
                             continue
                         yc = (bb[1] + bb[3]) / 2.0
-                        if (bb[2] - bb[0]) < 40.0 and any(abs(yc - ly) < 4.0 and bb[2] <= lx + 6.0 for ly, lx, _lx0 in leg_ys):
-                            e.Delete()
+                        if (bb[2] - bb[0]) < 40.0 and 2755.0 <= bb[0] and bb[2] <= 2840.0 and 1812.0 <= yc <= 1850.0:
+                            if any(abs(yc - ly) < 6.0 for ly, _lx, _lx0 in leg_ys):
+                                e.Delete()
                 except Exception:
                     pass
             print("survey legend post-sync: removed %d orphan item(s)" % len(dels), flush=True)
@@ -216,6 +217,46 @@ SHEET = (2749.3, 1795.7, 3139.3, 2072.7)
 WINDOW = (2759.3, 1811.0, 3029.9, 2041.9)          # big map window frame
 INSET = (3039.3, 1841.5, 3139.3, 1945.5)           # "موقع العقار" google image box
 COLORS = {"الأخضر": 3, "الأحمر": 1, "الأزرق": 5, "الأصفر": 2, "أخضر": 3, "أحمر": 1, "أزرق": 5}
+
+
+def _ensure_north_arrow(ms):
+    """Draw the office North arrow (ش) top-left inside WINDOW when sheet_base lacks a CHEMAL block."""
+    try:
+        for i in range(ms.Count):
+            e = ms.Item(i)
+            on = e.ObjectName
+            if on == "AcDbBlockReference":
+                bn = str(getattr(e, "Name", "") or "").upper()
+                if bn.startswith("CHEMAL") or "NORD" in bn or "NORTH" in bn:
+                    return
+            elif on in ("AcDbMText", "AcDbText"):
+                bb = _ent_bbox(e)
+                if bb and bb[0] < 2820.0 and bb[1] > 1970.0 and "ش" in plain(str(e.TextString)):
+                    return
+        cx, cy = 2777.0, 2006.0
+        y_bot, y_top = 1984.0, 2032.0
+        # lower thick shaft + upper thin shaft
+        for pts, cw in (([cx, y_bot, cx, cy - 4.5], 0.7), ([cx, cy + 4.5, cx, y_top], 0.25)):
+            pl = ms.AddLightWeightPolyline(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, pts))
+            pl.Color = 7
+            try: pl.ConstantWidth = cw
+            except Exception: pass
+        # arrowhead at top
+        ah = ms.AddLightWeightPolyline(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8,
+             [cx - 1.3, y_top - 5.5, cx, y_top, cx + 1.3, y_top - 5.5, cx - 1.3, y_top - 5.5]))
+        ah.Closed = True
+        ah.Color = 7
+        try: ah.ConstantWidth = 0.4
+        except Exception: pass
+        # circle + horizontal ticks + "ش"
+        c = ms.AddCircle(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, (cx, cy, 0.0)), 4.5)
+        c.Color = 7
+        for pts in ([cx - 7.5, cy, cx - 4.5, cy], [cx + 4.5, cy, cx + 7.5, cy]):
+            tk = ms.AddLightWeightPolyline(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, pts))
+            tk.Color = 7
+        _add_mtext_c(ms, cx, cy, "ش", height=3.8, width=0.0, color_code=7)
+    except Exception as ex:
+        print("north arrow err", repr(ex))
 
 def attach(visible=True):
     try:
@@ -326,7 +367,16 @@ def _add_mtext(ms, x, y, text, height=3.0, width=0.0, color_code=None, att=2, ro
     try:
         colcode = ("\\C%d;" % color_code) if color_code else ""
         raw = "{\\fArial|b0|i0|c178|p34;" + colcode + str(text) + "}"
-        e = ms.AddMText(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, (x, y, 0.0)), height, raw)
+        constr = ("{\\fArial|b0|i0|c178|p34;" + colcode + str(text) + "}")
+        e = None
+        for _try in range(6):
+            try:
+                e = ms.AddMText(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, (x, y, 0.0)), height, constr)
+                break
+            except Exception:
+                time.sleep(0.55)
+        if e is None:
+            return None
         try: e.AttachmentPoint = att
         except Exception: pass
         try: e.Width = float(width)
@@ -964,11 +1014,26 @@ def _add_old_plan_layer(doc, ms, ins, scale, info, F):
             for i in range(ms.Count):
                 e = ms.Item(i)
                 try:
-                    if e.ObjectName == "AcDbMText":
+                    if e.ObjectName in ("AcDbMText", "AcDbText", "AcDbHatch"):
                         b = _ent_bbox(e)
-                        if b: occ.append(b)
+                        if b and b[2] >= WINDOW[0] and b[0] <= WINDOW[2] and b[3] >= 1850 and b[1] <= WINDOW[3]:
+                            occ.append((b[0] - 0.8, b[1] - 0.8, b[2] + 0.8, b[3] + 0.8))
                 except Exception:
                     pass
+            if gb:
+                occ.append((float(ins[0]) + float(scale) * float(gb[0]) - 1.0,
+                            float(ins[1]) + float(scale) * float(gb[1]) - 1.0,
+                            float(ins[0]) + float(scale) * float(gb[2]) + 1.0,
+                            float(ins[1]) + float(scale) * float(gb[3]) + 1.0))
+            if gb:
+                x0 = float(ins[0]) + float(scale) * float(gb[0]); x1 = float(ins[0]) + float(scale) * float(gb[2])
+                y0 = float(ins[1]) + float(scale) * float(gb[1]); y1 = float(ins[1]) + float(scale) * float(gb[3])
+                cx = (x0 + x1) / 2.0; cy = (y0 + y1) / 2.0
+                for d in (6.0, 14.0, 24.0, 34.0):
+                    cand.extend([
+                        (x1 + d, cy + 5), (cx - bw / 2.0, y1 + d + 6), (x0 - bw - d, cy + 5), (cx - bw / 2.0, y0 - d),
+                        (x1 + d, y1 + d + 5), (x0 - bw - d, y1 + d + 5), (x1 + d, y0 - d), (x0 - bw - d, y0 - d),
+                    ])
             for (qx, qy) in cand:
                 hb = (qx - 1.0, qy - 9.0, qx + bw + 1.0, qy + 1.0)
                 if qx < WINDOW[0] + 3 or qx + bw > WINDOW[2] - 3 or qy - 9 < 1855 or qy > WINDOW[3] - 3:
@@ -1223,11 +1288,14 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                 offsets.append((ux * k, uy * k))
                 offsets.append((-uy * k * 0.8, ux * k * 0.8))
                 offsets.append((uy * k * 0.8, -ux * k * 0.8))
-            while rot > math.pi / 2.0:
-                rot -= math.pi
-            while rot <= -math.pi / 2.0:
-                rot += math.pi
-            _cr = abs(math.cos(rot)); _sr = abs(math.sin(rot))
+            while rot > 90.0:
+                rot -= 180.0
+            while rot <= -90.0:
+                rot += 180.0
+            if abs(rot) < 1.5:
+                rot = 0.0
+            _rad = math.radians(rot)
+            _cr = abs(math.cos(_rad)); _sr = abs(math.sin(_rad))
             _ex = _cr * (w / 2.0) + _sr * (h / 2.0)
             _ey = _sr * (w / 2.0) + _cr * (h / 2.0)
             for (ox, oy) in offsets:
@@ -1243,19 +1311,24 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                 occupied.append(rect)
                 return True
             return False
-        def place_force(text, px, py, h, w, rot=0.0, avoid_hatches=True, avoid_parcel=True):
-            """Place a label without overlap; NEVER dump a label on top of hatches/parcel/labels."""
-            if place_free(text, px, py, h, w, rot=rot, avoid_hatches=avoid_hatches, avoid_parcel=avoid_parcel):
+        def place_force(text, px, py, h, w, rot=0.0, avoid_hatches=True, avoid_parcel=True, max_dist=58.0):
+            """Place a label without overlap; NEVER dump a label in empty space far from its feature."""
+            if place_free(text, px, py, h, w, rot=rot, avoid_hatches=avoid_hatches, avoid_parcel=avoid_parcel) and max_dist >= 38.0:
                 return True
-            while rot > math.pi / 2.0:
-                rot -= math.pi
-            while rot <= -math.pi / 2.0:
-                rot += math.pi
-            _cr = abs(math.cos(rot)); _sr = abs(math.sin(rot))
+            while rot > 90.0:
+                rot -= 180.0
+            while rot <= -90.0:
+                rot += 180.0
+            if abs(rot) < 1.5:
+                rot = 0.0
+            _rad = math.radians(rot)
+            _cr = abs(math.cos(_rad)); _sr = abs(math.sin(_rad))
             _ex = _cr * (w / 2.0) + _sr * (h / 2.0)
             _ey = _sr * (w / 2.0) + _cr * (h / 2.0)
-            cand = []
-            for k in (6.0, 12.0, 18.0, 25.0, 32.0, 40.0, 48.0, 58.0):
+            cand = [(0.0, 0.0)]
+            for k in (4.0, 6.0, 12.0, 18.0, 25.0, 32.0, 40.0, 48.0, 58.0):
+                if k > float(max_dist):
+                    continue
                 for deg in range(0, 360, 30):
                     rad = math.radians(deg)
                     cand.append((math.cos(rad) * k, math.sin(rad) * k))
@@ -1308,10 +1381,24 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                 except Exception:
                     pass
             faces = list(polygonize(unary_union(lines))) if lines else []
+            _hbx = []
+            try:
+                for _i in range(ms.Count):
+                    _e = ms.Item(_i)
+                    if _e.ObjectName == "AcDbHatch":
+                        _hb = _ent_bbox(_e)
+                        if _hb: _hbx.append(_hb)
+            except Exception:
+                _hbx = []
+            _houses_in_bounds = any("مسكن" in str(v or "") for v in (F.get("boundaries") or {}).values())
             for f in faces:
                 try:
                     if f.is_empty or f.geom_type != "Polygon":
                         continue
+                    if not _houses_in_bounds:
+                        _has_in = any(f.contains(Point((hb[0]+hb[2])/2.0, (hb[1]+hb[3])/2.0)) for hb in _hbx)
+                        if not _has_in:
+                            continue  # roads/empty space enclosed by transport lines, not a building
                     raw_area = f.area / (scale * scale)
                     if raw_area < 10.0 or raw_area > 3000.0:
                         continue
@@ -1320,8 +1407,16 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                     if gx0 - 0.4 <= rx <= gx1 + 0.4 and gy0 - 0.4 <= ry <= gy1 + 0.4:
                         continue  # parcel itself
                     per = f.length
-                    if per > 0 and (4.0 * math.pi * f.area / (per * per)) < 0.10:
-                        continue  # very thin sliver
+                    if per > 0 and (4.0 * math.pi * f.area / (per * per)) < 0.15:
+                        continue  # very thin / elongated strip (road corridor, walls) not a building
+                    try:
+                        _mrr = f.minimum_rotated_rectangle
+                        _mc = list(_mrr.exterior.coords)
+                        _sd = sorted(math.hypot(_mc[k+1][0]-_mc[k][0], _mc[k+1][1]-_mc[k][1]) for k in range(len(_mc)-1))
+                        if _sd and _sd[0] > 1e-6 and (_sd[-1] / _sd[0]) > 4.0:
+                            continue  # road/wadi corridor strip, not a building
+                    except Exception:
+                        pass
                     b = f.bounds
                     fx0 = (b[0] - ins[0]) / scale; fx1 = (b[2] - ins[0]) / scale
                     fy0 = (b[1] - ins[1]) / scale; fy1 = (b[3] - ins[1]) / scale
@@ -1348,7 +1443,7 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
             for f, lab, ang, pcx, pcy in labeled_faces:
                 if not (WINDOW[0] + 4 < pcx < WINDOW[2] - 4 and WINDOW[1] + 4 < pcy < WINDOW[3] - 4):
                     continue
-                place_force(lab, pcx, pcy, 3.0, 22.8, rot=ang)
+                place_force(lab, pcx, pcy, 3.0, 22.8, rot=ang, avoid_hatches=False, avoid_parcel=True, max_dist=4.0)
         except Exception as ex:
             print("polygon labels err", ex)
 
@@ -1394,7 +1489,9 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                     pcx = ins[0] + scale * ((hx0 + min(hx1, gx0)) / 2.0)
                 if not (WINDOW[0] + 4 < pcx < WINDOW[2] - 4 and WINDOW[1] + 4 < pcy < WINDOW[3] - 4):
                     continue
-                place_force(lab, pcx, pcy, 3.0, 22.8, rot=hang)
+                if (bb[2] - bb[0]) < 4.0 and (bb[3] - bb[1]) < 4.0:
+                    continue
+                place_force(lab, pcx, pcy, 3.0, 22.8, rot=hang, avoid_hatches=False, avoid_parcel=True, max_dist=4.0)
             # subject parcel's own achure = house under construction (like model 6734)
             if own_hatch:
                 hb, hang = own_hatch
@@ -1564,7 +1661,8 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                     if not has_line:
                         continue
                     rotv = line_ang if line_ang is not None else float(it.get("angle") or 0.0)
-                    place_free(str(it.get("label")), px, py, 3.0, 22.8, rot=rotv)
+                    place_force(str(it.get("label")), px, py, 3.0, 22.8, rot=rotv,
+                                avoid_hatches=True, avoid_parcel=True, max_dist=10.0)
         except Exception as ex:
             print("context labels err", ex)
         # ---- guarantee: every boundary sentence in the report is also written next to its side ----
@@ -1640,14 +1738,30 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                     is_road = lbl in ("طريق معبد", "طريق", "مسلك ريفي", "ممر")
                     rot_use = 0.0
                     if is_road:
+                        _has_l = False
                         try:
-                            _has_l, _l_ang = _levant_path_near(ms, px, py, scale, tol_raw=8.0, minlen_raw=4.0)
+                            _has_l, _l_ang = _levant_path_near(ms, px, py, scale, tol_raw=10.0, minlen_raw=4.0)
                             if _has_l and _l_ang is not None:
                                 rot_use = float(_l_ang)
                         except Exception:
-                            rot_use = 0.0
-                    place_force(lbl, px, py, 3.0, 22.8, rot=rot_use,
-                                avoid_hatches=is_road, avoid_parcel=True)
+                            _has_l = False
+                        if not _has_l:
+                            continue  # never place a road label in empty space without a drawn road
+                        place_force(lbl, px, py, 3.0, 22.8, rot=rot_use,
+                                    avoid_hatches=True, avoid_parcel=True, max_dist=10.0)
+                    elif lbl in ("مسكن مجاور", "مسكن خاص"):
+                        # only place if an actual building/hatch exists near this side
+                        has_bldg = any(
+                            not (px + 14.0 < hb[0] or px - 14.0 > hb[2] or py + 14.0 < hb[1] or py - 14.0 > hb[3])
+                            for hb in hatch_boxes
+                        ) or any(math.hypot(px - bx, py - by) < 16.0 for _f, _l, _a, bx, by in labeled_faces)
+                        if not has_bldg:
+                            continue
+                        place_force(lbl, px, py, 3.0, 22.8, rot=0.0,
+                                    avoid_hatches=False, avoid_parcel=True, max_dist=6.0)
+                    else:
+                        place_force(lbl, px, py, 3.0, 22.8, rot=0.0,
+                                    avoid_hatches=True, avoid_parcel=True, max_dist=12.0)
         except Exception as ex:
             print("boundary guarantee err", ex)
     except Exception as ex:
@@ -1665,7 +1779,14 @@ def _replace_tokens(t, new_tokens):
         for old, new in zip(old_tokens, new_tokens):
             if old and old in raw:
                 raw = raw.replace(old, str(new), 1)
-        t["obj"].TextString = raw
+        for _attempt in range(8):
+            try:
+                t["obj"].TextString = raw
+                break
+            except Exception:
+                time.sleep(0.6)
+        else:
+            return False
         t["raw"] = raw
         t["plain"] = plain(raw)
         return True
@@ -1763,7 +1884,7 @@ def _source_info(doc, unit_k=1.0):
     """Inspect raw survey drawing: outer frame, google raster bbox, green parcel, hatch flag."""
     ms = doc.ModelSpace
     frame = None; raster_bb = None; hatches = []; greens = []
-    rasters = []; vec_bbs = []; old_polys = []
+    rasters = []; vec_bbs = []; old_polys = []; pt_ins = []
     for i in range(ms.Count):
         e = ms.Item(i)
         try:
@@ -1775,6 +1896,12 @@ def _source_info(doc, unit_k=1.0):
                     bb = _ent_bbox(e)
                     if frame is None or a > frame[0]:
                         frame = (a, bb)
+            elif on == "AcDbBlockReference":
+                try:
+                    ip = e.InsertionPoint
+                    pt_ins.append((float(ip[0]), float(ip[1])))
+                except Exception:
+                    pass
             elif on == "AcDbRasterImage":
                 bb = _ent_bbox(e)
                 if bb:
@@ -1816,7 +1943,28 @@ def _source_info(doc, unit_k=1.0):
         except Exception:
             pass
     green_area = green_bb = None
-    if frame and greens:
+    # A raw DWG may hold several copies of the same green parcel (working copy with the
+    # survey points + a paper-sheet copy inside an old frame).  Pick the copy surrounded
+    # by the most survey block insertions (TCPOINT/points); ties -> largest area / inside frame.
+    if greens:
+        def _pt_score(bb):
+            if not bb or not pt_ins:
+                return 0
+            cx = (bb[0] + bb[2]) / 2.0; cy = (bb[1] + bb[3]) / 2.0
+            span = max(bb[2] - bb[0], bb[3] - bb[1])
+            r = max(120.0, 2.0 * span)
+            return sum(1 for px, py in pt_ins if abs(px - cx) <= r and abs(py - cy) <= r)
+        def _in_raster(bb):
+            if not bb or not raster_bb:
+                return 0
+            cx = (bb[0] + bb[2]) / 2.0; cy = (bb[1] + bb[3]) / 2.0
+            return 1 if (raster_bb[0] <= cx <= raster_bb[2] and raster_bb[1] <= cy <= raster_bb[3]) else 0
+        scored = [(_in_raster(bb), _pt_score(bb), a, bb) for a, bb in greens if bb]
+        if scored:
+            best = max(scored, key=lambda q: (q[0], q[1], q[2]))
+            if best[0] > 0 or best[1] > 0:
+                green_area, green_bb = best[2], best[3]
+    if green_area is None and frame and greens:
         fx0, fy0, fx1, fy1 = frame[1]
         for a, bb in greens:
             if bb and bb[0] >= fx0 - 2 and bb[2] <= fx1 + 2 and bb[1] >= fy0 - 2 and bb[3] <= fy1 + 2:
@@ -1826,17 +1974,31 @@ def _source_info(doc, unit_k=1.0):
             green_area, green_bb = max(greens, key=lambda g: g[0])
     if green_area is None and greens:
         green_area, green_bb = max(greens, key=lambda g: g[0])
+    # reject a giant communal/sheet frame unrelated to the parcel size (would force 1/5000
+    # and shrink the levant to a speck); synthesize a tight frame around the parcel instead
+    if frame and green_bb:
+        gspan = max(green_bb[2] - green_bb[0], green_bb[3] - green_bb[1])
+        fspan = max(frame[1][2] - frame[1][0], frame[1][3] - frame[1][1])
+        fcx = (frame[1][0] + frame[1][2]) / 2.0; fcy = (frame[1][1] + frame[1][3]) / 2.0
+        gcx = (green_bb[0] + green_bb[2]) / 2.0; gcy = (green_bb[1] + green_bb[3]) / 2.0
+        inside = (green_bb[0] >= frame[1][0] - 2 and green_bb[2] <= frame[1][2] + 2 and
+                  green_bb[1] >= frame[1][1] - 2 and green_bb[3] <= frame[1][3] + 2)
+        if gspan > 0 and fspan > 4.0 * gspan:
+            frame = None
     frame_synth = False
     # drawings without a paper/survey frame (e.g. plan drawn directly over Google image):
     # synthesize the extents from the levant geometry near the green parcel
     if frame is None and green_bb and vec_bbs:
         gx = (green_bb[0] + green_bb[2]) / 2.0; gy = (green_bb[1] + green_bb[3]) / 2.0
+        gsp = max(green_bb[2] - green_bb[0], green_bb[3] - green_bb[1])
         xs = [green_bb[0], green_bb[2]]; ys = [green_bb[1], green_bb[3]]
         for vb in vec_bbs:
             if vb[2] - vb[0] > 800 or vb[3] - vb[1] > 800:
                 continue
+            if gsp > 0 and ((vb[2] - vb[0]) > 4.0 * gsp or (vb[3] - vb[1]) > 4.0 * gsp):
+                continue   # old big frame / duplicate block
             cx = (vb[0] + vb[2]) / 2.0; cy = (vb[1] + vb[3]) / 2.0
-            if abs(cx - gx) <= 250 and abs(cy - gy) <= 250:
+            if abs(cx - gx) <= 180 and abs(cy - gy) <= 180:
                 xs += [vb[0], vb[2]]; ys += [vb[1], vb[3]]
         if xs and ys:
             fb = (min(xs), min(ys), max(xs), max(ys))
@@ -2053,7 +2215,7 @@ def suggest_physical_boundaries(doc, info, co, sat_jpg=None, unit_k=1.0):
                 continue
             mx_, my_ = (float(a_[0]) + float(b_[0])) / 2.0, (float(a_[1]) + float(b_[1])) / 2.0
             nx_, ny_ = dy_ / L_, -dx_ / L_
-            if (mx_ + nx_ - pcx) * (mx_ - pcx) + (my_ + ny_ - pcy) * (my_ - pcy) < 0:
+            if (mx_ - pcx) * nx_ + (my_ - pcy) * ny_ < 0:
                 nx_, ny_ = -nx_, -ny_
             edges_info.append((LineString([(float(a_[0]), float(a_[1])), (float(b_[0]), float(b_[1]))]),
                                L_, mx_, my_, nx_, ny_, side_vec(nx_, ny_)))
@@ -2336,7 +2498,7 @@ def suggest_physical_boundaries(doc, info, co, sat_jpg=None, unit_k=1.0):
                         continue
                     mx = (float(a[0]) + float(b[0])) / 2.0; my = (float(a[1]) + float(b[1])) / 2.0
                     nx, ny = ey / L, -ex / L
-                    if (mx + nx - _cx) * (mx - _cx) + (my + ny - _cy) * (my - _cy) < 0:
+                    if (mx - _cx) * nx + (my - _cy) * ny < 0:
                         nx, ny = -nx, -ny
                     side = side_vec(nx, ny)
                     if cands[side] and min(t[0] for t in cands[side]) < 1.8:
@@ -2366,11 +2528,99 @@ def suggest_physical_boundaries(doc, info, co, sat_jpg=None, unit_k=1.0):
                 continue
             lst.sort(key=lambda t: (t[0], t[1]))
             out[side] = lst[0][3]
+        # ---- 4c) Google Maps visual boundary fallback (when the levant alone is unclear/incomplete) ----
+        # Draws the parcel outline on the Google satellite image, opens it for the vision model
+        # and asks what borders N/E/S/W. Missing sides are filled from Google, weak guesses are
+        # replaced, and Google showing a road/wadi beats a guessed «مسكن مجاور».
+        try:
+            if sat_jpg and co and os.path.exists(sat_jpg) and valid_sides:
+                import locate
+                google_b = locate.detect_boundaries_google(info, sat_jpg, co, unit_k=uk) or {}
+                if google_b:
+                    vacant_sides = set()
+
+                    def _g_state(sd):
+                        if sd in google_b:
+                            return True, google_b[sd]
+                        if len(sd) == 2 and sd[0] in "NS" and sd[1] in "EW":
+                            for kk in (sd[0], sd[1]):
+                                if kk in google_b:
+                                    return True, google_b[kk]
+                        return False, ""
+                    for side in valid_sides:
+                        present, gl = _g_state(side)
+                        if not present:
+                            continue
+                        lst = cands.get(side) or []
+                        bestp = None
+                        if lst:
+                            lst.sort(key=lambda t: (t[0], t[1]))
+                            bestp = lst[0]
+                        cur = out.get(side)
+                        if not gl:
+                            # Google says this side is vacant/empty → never write a fake label there;
+                            # remove only weak/guessed plan candidates, keep strong physical ones
+                            vacant_sides.add(side)
+                            if cur and (bestp is None or float(bestp[0]) > 1.25):
+                                out.pop(side, None)
+                            continue
+                        if not cur:
+                            out[side] = gl
+                        elif bestp is not None and float(bestp[0]) > 1.25:
+                            out[side] = gl
+                        elif cur == "مسكن مجاور" and gl in ("طريق معبد", "طريق", "مسلك ريفي", "ممر", "واد"):
+                            out[side] = gl
+                        elif cur == "طريق" and gl == "طريق معبد":
+                            out[side] = gl
+                    # if plan had no side at all yet Google understood it, keep Google's labels
+                    if not out:
+                        for side in valid_sides:
+                            present, gl = _g_state(side)
+                            if present and gl:
+                                out[side] = gl
+                    # when a rotated parcel has several diagonal sides that collapse to the same cardinal
+                    # side with conflicting labels, let the Google view decide that cardinal side
+                    _cmap0 = {"NE": "N", "NW": "N", "SE": "S", "SW": "S",
+                              "N": "N", "S": "S", "E": "E", "W": "W"}
+                    vacant_cards = {k for k, v in google_b.items() if k in ("N", "S", "E", "W") and not v}
+                    for _card in ("N", "S", "E", "W"):
+                        _dk = [k for k in list(out.keys()) if k != _card and _cmap0.get(k) == _card]
+                        if len(_dk) >= 2 and len({out[k] for k in _dk}) > 1 and _card in google_b:
+                            for k in _dk:
+                                out.pop(k, None)
+                            if google_b[_card]:
+                                out[_card] = google_b[_card]
+                            else:
+                                vacant_cards.add(_card)
+                    # make sure collapsing diagonal sides never leaves a cardinal side empty:
+                    # fill any uncovered N/S/E/W from the Google view (the app maps NW/NE->N, SW/SE->S)
+                    _cmap = _cmap0
+                    _covered = {_cmap.get(k, k) for k in out.keys()}
+                    for _gside in ("N", "S", "E", "W"):
+                        if _gside not in _covered and google_b.get(_gside):
+                            out[_gside] = google_b[_gside]
+                    # never output the forbidden «أرض فضاء» wording (also filters old cache values)
+                    for _k in list(out.keys()):
+                        if str(out.get(_k) or "").strip() in ("أرض فضاء", "فضاء"):
+                            out.pop(_k, None)
+                else:
+                    vacant_sides = set()
+        except Exception as ex:
+            print("google boundaries merge err", ex, flush=True)
         # dense urban fallback (models: adjacent house, never فائض): sides with no linework evidence
         # are the neighbouring house; dirt path in a built block is written طريق like the models.
         if out and len(valid_sides) >= 4:
             for side in valid_sides:
                 if side not in out:
+                    # a side Google clearly saw as vacant gets NO label at all
+                    _card_s = {"NE": "N", "NW": "N", "SE": "S", "SW": "S"}.get(side, side)
+                    if side in (locals().get("vacant_sides") or set()) or _card_s in (locals().get("vacant_cards") or set()):
+                        continue
+                    # never re-add a diagonal side whose cardinal direction was already settled (e.g. by Google)
+                    if side in ("NW", "NE") and "N" in out:
+                        continue
+                    if side in ("SW", "SE") and "S" in out:
+                        continue
                     out[side] = "مسكن مجاور"
             if any(v == "مسكن مجاور" for v in out.values()):
                 for k_, v_ in list(out.items()):
@@ -2501,25 +2751,36 @@ def _area_parts(area):
     return ha, ar, ca
 
 def _rewrite_value(ms, t, new_text, color_code=None, height=None):
-    """Replace an MTEXT value keeping its original raw formatting when possible."""
-    try:
-        old = t.get("plain") or ""
-        raw = t.get("raw") or ""
-        if old and old in raw:
-            t["obj"].TextString = raw.replace(old, str(new_text), 1)
+    """Replace an MTEXT value keeping its original raw formatting when possible.
+    AutoCAD COM can reject TextString writes while busy (RPC_E_CALL_REJECTED) — retry the
+    write instead of deleting/recreating the object (which lost alignment and produced
+    «Objet effacé» errors, leaving template values like «سلوم فرحات» / «قسم:20»)."""
+    obj = t.get("obj")
+    old = t.get("plain") or ""
+    raw = t.get("raw") or ""
+    newraw = raw.replace(old, str(new_text), 1) if (old and old in raw) else fmt_mtext(str(new_text))
+    last = None
+    for attempt in range(8):
+        try:
+            obj.TextString = newraw
+            t["raw"] = newraw
+            t["plain"] = plain(newraw)
             return True
-    except Exception:
-        pass
+        except Exception as ex:
+            last = ex
+            time.sleep(0.7)
     try:
         x, y = t["x"], t["y"]
-        h = float(height or getattr(t["obj"], "Height", 3.0) or 3.0)
-        try: t["obj"].Delete()
+        h = float(height or getattr(obj, "Height", 3.0) or 3.0)
+        try: obj.Delete()
         except Exception: pass
-        _add_mtext(ms, x, y, str(new_text), h, 0.0, color_code=color_code, att=1)
-        return True
+        nt = _add_mtext(ms, x, y, str(new_text), h, 0.0, color_code=color_code, att=1)
+        if nt:
+            t["obj"] = nt; t["raw"] = str(new_text); t["plain"] = plain(str(new_text))
+            return True
     except Exception as ex:
-        print("rewrite err", ex)
-        return False
+        print("rewrite err", repr(last or ex))
+    return False
 
 def _rewrite_cartouche_value(doc, ms, texts, value_t, label_rx, new_text, min_gap=3.5, height=None, color_code=None):
     """Rewrite a right-side cartouche value and keep it clear of its colon label.
@@ -2531,9 +2792,10 @@ def _rewrite_cartouche_value(doc, ms, texts, value_t, label_rx, new_text, min_ga
     if not value_t or not str(new_text or "").strip():
         return False
     val = str(new_text).strip()
-    _rewrite_value(ms, value_t, val, color_code=color_code, height=height)
+    if not _rewrite_value(ms, value_t, val, color_code=color_code, height=height):
+        return False
     try:
-        obj = value_t["obj"]
+        obj = value_t.get("obj")
         try:
             obj.Width = 0.0
         except Exception:
@@ -2725,6 +2987,7 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
         rx1 = (rect[2] - float(ins[0])) / float(scale) + 2.0
         ry0 = (rect[1] - float(ins[1])) / float(scale) - 2.0
         ry1 = (rect[3] - float(ins[1])) / float(scale) + 2.0
+        win_raw = sbox(rx0, ry0, rx1, ry1)
         target = []
         for g in (F.get("groups") or []):
             try:
@@ -2810,8 +3073,6 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
             best_s = (0.0, -1e9, None)
             for item in t_list:
                 gp = item[2]
-                if gp.area > 4000.0:
-                    continue
                 try:
                     ia = float(gp.intersection(prop_raw).area)
                     ua = float(gp.union(prop_raw).area)
@@ -2839,7 +3100,10 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
         # Pure RIGID sanity gate (NEVER rescale or distort!).
         # Deduplicate target polygons by (se, il) and strictly require proximity/overlap with prop_raw
         # — this completely eliminates detached floating duplicate groups (e.g. a stray "130"+"56" in empty space).
-        max_grp_area = 4000.0
+        # Large rural ownership groups must still show their clipped survey-plan boundary around
+        # the parcel (models show the cadastral base map even when the group is tens of hectares).
+        # Clipping to the map window keeps huge rings from running across the sheet.
+        max_grp_area = 2_000_000.0
         max_neighbors = 4
         nb_margin_m = 3.0
         selected_targets = []
@@ -2883,12 +3147,45 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
                 u_cov = max(float(gp.intersection(prop_raw).area) / max(float(prop_raw.area), 1e-6)
                             for (_, _, gp, _) in selected_targets)
             if u_iou < 0.55 and u_cov < 0.78:
+                try:
+                    dx_r = float(prop_raw.centroid.x - tgt_union.centroid.x)
+                    dy_r = float(prop_raw.centroid.y - tgt_union.centroid.y)
+                    if 0.2 <= math.hypot(dx_r, dy_r) <= 18.0:
+                        rig_anc = (anchor_off[0] + dx_r, anchor_off[1] + dy_r)
+                        t_rig, o_rig = _project_polys(rig_anc)
+                        sel_rig = {}
+                        for item in t_rig:
+                            p_r, _rp, gp_r, _it = item
+                            if gp_r.area > max_grp_area:
+                                continue
+                            if float(gp_r.distance(prop_raw)) > 5.0:
+                                continue
+                            k_r = (int(p_r.get("se") or 0), int(p_r.get("il") or 0))
+                            ia_r = float(gp_r.intersection(prop_raw).area)
+                            ua_r = float(gp_r.union(prop_raw).area)
+                            sc_r = (ia_r / max(ua_r, 1e-6), ia_r, -float(gp_r.distance(prop_raw)))
+                            if k_r not in sel_rig or sc_r > sel_rig[k_r][0]:
+                                sel_rig[k_r] = (sc_r, item)
+                        if sel_rig:
+                            st_rig = [v[1] for v in sel_rig.values()]
+                            tu_rig = _uu_check([gp for (_, _, gp, _) in st_rig])
+                            ia_u = float(tu_rig.intersection(prop_raw).area)
+                            ua_u = float(tu_rig.union(prop_raw).area)
+                            iou_r = ia_u / max(ua_u, 1e-6)
+                            cov_r = ia_u / max(float(prop_raw.area), 1e-6)
+                            if iou_r >= 0.55 or cov_r >= 0.78:
+                                anchor_off = rig_anc
+                                target_polys, other_polys = t_rig, o_rig
+                                selected_targets = st_rig
+                                u_iou, u_cov = iou_r, cov_r
+                except Exception:
+                    pass
+            if u_iou < 0.55 and u_cov < 0.78:
                 print("survey extract skipped: poor parcel union IoU=", round(u_iou, 3), "cov=", round(u_cov, 3), flush=True)
                 return rings_out
         else:
             return rings_out
 
-        win_raw = sbox(rx0, ry0, rx1, ry1)
         seen_segs = set()
         visible = []
         def _emit(rawpts, width):
@@ -3966,6 +4263,20 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         except Exception:
             pass
     print("lev_ents captured:", len(lev_ents), flush=True)
+    # remove duplicate paper-sheet copy / old frame entities that lie outside the map window
+    try:
+        win_rect = (WINDOW[0] - 2.0, 1848.0, WINDOW[2] + 2.0, WINDOW[3] + 2.0)
+        for _e in list(new):
+            try:
+                _bb = _ent_bbox(_e)
+                if not _bb:
+                    continue
+                if _bb[2] < win_rect[0] or _bb[0] > win_rect[2] or _bb[3] < win_rect[1] or _bb[1] > win_rect[3]:
+                    _e.Delete()
+            except Exception:
+                pass
+    except Exception as ex:
+        print("lev cleanup err", ex)
 
     # 1b) compute direct satellite road/building rigid alignment & build side Google reference FIRST
     # so _LAST_SAT_SHIFT_RAW applies identically to BOTH CAD_PLAN_REF and the in-frame survey extract
@@ -4152,6 +4463,15 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
     if v: _rewrite_cartouche_value(doc, ms, texts, v, r"البلدية", F.get("commune", ""), min_gap=3.5)
     v = _val_near(1964.0)
     if v: _rewrite_cartouche_value(doc, ms, texts, v, r"الطالب", F.get("demandeur", ""), min_gap=3.8)
+    # several ID cards → «الطالبان:» label like the office models
+    if len(F.get("applicants") or []) >= 2:
+        for _t in texts:
+            try:
+                if _t["x"] >= 3060.0 and abs(float(_t["y"]) - 1964.0) <= 3.5 and "الطالب" in (_t.get("plain") or ""):
+                    _rewrite_value(ms, _t, "الطالبان:")
+                    break
+            except Exception:
+                pass
     # date value "2026/01/20"
     dv = _find_text(texts, r"^\d{4}\s*/\s*\d{1,2}\s*/\s*\d{1,2}", xrel=3094, yrel=1802)
     if dv:
@@ -4215,19 +4535,21 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         if re.match(r"^قسم\s*[:：]", t["plain"]):
             _replace_tokens(t, [_pad2(int(F.get("section") or 0))])
             break
-    # title line commune
+    # title line: rebuild «مطابقة الرفع الطبوغرافي على مخطط المسح العام لبلدية <commune>»
+    # (the template title is split into bidi runs so the old token replacement kept «عين ولمان»)
     for t in texts:
-        if "لبلدية" in t["plain"] and t["y"] > 2050:
-            raw0 = t.get("raw") or ""
-            m = re.search(r"لبلدية\s+(.+?)(?:\s*$|\\|$)", t["plain"])
+        if t["y"] > 2050 and "مطابقة" in t["plain"] and "المسح" in t["plain"]:
             newc = str(F.get("commune") or "").strip()
-            oldc = m.group(1).strip() if m else "عين ولمان"
-            if newc and oldc in raw0:
-                try: t["obj"].TextString = raw0.replace(oldc, newc, 1)
-                except Exception: pass
-            elif newc and "عين ولمان" in raw0:
-                try: t["obj"].TextString = raw0.replace("عين ولمان", newc, 1)
-                except Exception: pass
+            if newc:
+                base_title = "مطابقة الرفع الطبوغرافي على مخطط المسح العام لبلدية " + newc
+                s_col = base_title.replace("الرفع الطبوغرافي",
+                                           "\\C%d;الرفع الطبوغرافي\\C256;" % color_code, 1)
+                s_col = s_col.replace("مخطط المسح العام", "\\C1;مخطط المسح العام\\C256;", 1)
+                _rewrite_value(ms, t, base_title, height=3.0)
+                try:
+                    t["obj"].TextString = fmt_mtext(s_col)
+                except Exception:
+                    pass
             break
 
     # table values (area m2, group, section). Two+ ownership groups → rebuild the table
@@ -4265,6 +4587,7 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
             pass
 
     # checklist: neutralise leftover neon levant lines inside the sheet (legend/title cleaned above)
+    _ensure_north_arrow(ms)
     _neutralise_neon_colors(ms)
     _sync_survey_legend_post(ms)
     # final hygiene: drop leftover template/source junk (Bor & cotation layers and stray
@@ -4279,6 +4602,21 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
                 ly = str(e.Layer or "").upper()
                 if ly in ("BOR", "COTATION"):
                     e.Delete(); continue
+                if on == "AcDbRasterImage":
+                    # keep ONLY our own output rasters (reference Google / cropped site inset);
+                    # drop the raw levant's raster placeholders (missing D:\TERRAIN\... paths)
+                    try:
+                        _rp = str(e.ImageFile or "")
+                    except Exception:
+                        _rp = ""
+                    _rb = os.path.basename(_rp).lower()
+                    _od = os.path.normcase(os.path.dirname(os.path.abspath(out_dwg)))
+                    _rp_dir = os.path.normcase(os.path.dirname(os.path.abspath(_rp))) if _rp else ""
+                    if (_rb not in ("pv_google.jpg", "pv_ref.jpg")
+                            and not _rb.endswith("_site.png")):
+                        e.Delete(); continue
+                    if (not _rp or not os.path.exists(_rp) or _rp_dir != _od):
+                        e.Delete(); continue
                 if on == "AcDbBlockReference":
                     bn = str(getattr(e, "Name", "") or "").upper()
                     if not (bn.startswith("CAD_PLAN") or bn.startswith("CHEMAL")):

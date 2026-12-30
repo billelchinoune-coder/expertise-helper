@@ -866,6 +866,7 @@ _NAME_DICT = {
     "BENDJIDIA": "بنجدية", "MESSAHEL": "مساهل", "HOCINE": "حسين", "FATIMA": "فاطمة", "KHALED": "خالد",
     "RACHID": "رشيد", "MUSTAPHA": "مصطفى", "YOUSSEF": "يوسف", "BRAHIM": "براهيم", "ZAKIA": "زكية",
     "AICHA": "عائشة", "HASSNA": "حسنة", "FARIDA": "فريدة", "MALEK": "مالك", "NASSIM": "نسيم",
+    "YAHYA": "يحيى", "FOUWAZ": "فواز",
 }
 
 def _translit_word(w):
@@ -906,7 +907,11 @@ _DROIT_AR = {
     "propriete privee": "ملكية خاصة",
     "domaine prive de l-etat": "أملاك خاصة للدولة",
     "domaine prive de l'etat": "أملاك خاصة للدولة",
+    "domaine public de l-etat": "أملاك عمومية للدولة",
+    "domaine public de l'etat": "أملاك عمومية للدولة",
     "domaine public": "ملك عمومي",
+    "domaine prive": "أملاك خاصة",
+    "domaine de l'etat": "أملاك الدولة",
     "domaine national": "أملاك وطنية",
     "terrains agricoles": "أراضي فلاحية",
     "propriete de l-etat": "ملك الدولة",
@@ -925,8 +930,8 @@ def owner_arabic(o):
     ar = ((o.get("nom_ar") or "") + " " + (o.get("prenom_ar") or "")).strip()
     if ar: return re.sub(r"\s+", " ", ar)
     fr = ((o.get("nom_fr") or "") + " " + (o.get("prenom_fr") or "")).strip()
-    up = fr.upper()
-    if (not fr) or ("PRESUME" in up) or ("INCONNU" in up) or up.strip() in ("ETAT", "ETAT ALGERIEN"):
+    up = fr.upper().strip()
+    if (not fr) or ("PRESUME" in up) or ("INCONNU" in up) or up in ("ETAT", "ETAT ALGERIEN", "ETAT DE", "L'ETAT", "L ETAT") or up.startswith("ETAT ") or "DOMAINE PUBLIC" in up or "DOMAINE PRIVE" in up:
         return ""
     return latin_to_arabic(fr)
 

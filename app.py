@@ -362,11 +362,38 @@ def build_receive_par(F):
             f"{F.get('id_number','')} {doc_adj} بتاريخ {ar_date(F.get('id_date',''))}{place_txt} "
             f"و كلفنا بإعداد تقرير خبرة للعقار المبين أسفله.")
 
+def _id_clause_fields(a):
+    """One «- name، المولود بتاريخ …، الحامل ل… رقم …» bullet line like models 2646/3128."""
+    hon = a.get("hon") or "السيد"
+    female = hon == "السيدة"
+    m = "المولودة" if female else "المولود"
+    h = "الحاملة" if female else "الحامل"
+    id_type = str(a.get("id_type") or "بطاقة التعريف الوطنية").strip() or "بطاقة التعريف الوطنية"
+    doc_adj = "الصادر" if "جواز" in id_type else "الصادرة"
+    place = str(a.get("id_place") or "").strip()
+    place_txt = (" عن " + ("بلدية " + place if ("بلدية" not in place and "دائرة" not in place and "مديرية" not in place and "مصلحة" not in place and "وزارة" not in place) else place)) if place else ""
+    return (f"- {str(a.get('name') or '').strip()}، {m} بتاريخ {ar_date(a.get('birth_date',''))} بـ{a.get('birth_place','')}، "
+            f"{h} ل{id_type} رقم {a.get('id_number','')} {doc_adj} بتاريخ {ar_date(a.get('id_date',''))}{place_txt}.")
+
+def build_receive_pars(F):
+    """Multi-applicant receive section (models 2646/3128): intro «تقدم إلى مكتبنا كل من السيد:»،
+    one bullet per ID holder, then «و كلفنا بإعداد تقرير خبرة…»."""
+    apps = F.get("applicants") or []
+    if len(apps) < 2:
+        return [build_receive_par(F)]
+    when = _when_phrase(F.get("receive_day_words", ""), F.get("receive_month", ""))
+    _yr = re.sub(r"\D", "", str(F.get("year") or ""))[:4] or "2026"
+    lines = [f"عام ألفين و {core.year_words(_yr)} {when}تقدم إلى مكتبنا كل من السيد:"]
+    lines += [_id_clause_fields(a) for a in apps]
+    lines.append("و كلفنا بإعداد تقرير خبرة للعقار المبين أسفله.")
+    return lines
+
 def build_inspect_par(F):
     day = (F.get('inspect_day_words') or '').strip(); month = (F.get('inspect_month') or '').strip()
     when = (f"في {day} من شهر {month}، " if day and month else (f"في {day}، " if day else (f"في شهر {month}، " if month else "")))
-    return (f"{when}انتقلنا رفقة الطالب إلى العقار المعني "
-            f"المتواجد ببلدية و دائرة {F.get('daira','')}، ولاية {F.get('wilaya','')} و قمنا بعملة الرفع الطبوغرافي.").replace("بعملة", "بعملية")
+    who = "الطالبان" if len(F.get("applicants") or []) >= 2 else "الطالب"
+    return (f"{when}انتقلنا رفقة {who} إلى العقار المعني "
+            f"المتواجد ببلدية و دائرة {F.get('daira','')}، ولاية {F.get('wilaya','')} و قمنا بعملية الرفع الطبوغرافي.").replace("بعملة", "بعملية")
 
 def _norm_txt(s):
     s = (s or "").replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي").replace("ة", "ه")
@@ -500,6 +527,96 @@ def id_image_candidates(folder):
 def find_id_image(folder):
     c = id_image_candidates(folder)
     return os.path.join(folder, c[0]) if c else None
+
+def _id_ocr_fields(fp):
+    """OCR one identity document (image or PDF) and return normalized applicant dict or None."""
+    try:
+        if fp.lower().endswith(".pdf"):
+            mime = "application/pdf"
+        elif fp.lower().endswith(".png"):
+            mime = "image/png"
+        else:
+            mime = "image/jpeg"
+        b64 = base64.b64encode(open(fp, "rb").read()).decode()
+        ocr = extract_id_card(b64, mime)
+        if not ocr or ocr.get("error"):
+            return None
+        nm = ((ocr.get("nom") or "").strip() + " " + (ocr.get("prenom") or "").strip()).strip()
+        nm = re.sub(r"\s+", " ", nm)
+        if not nm or not re.search(r"[\u0621-\u064A]", nm):
+            return None
+        dt = str(ocr.get("id_type") or ocr.get("doc_type") or "").strip()
+        if dt in ("", "غير محدد", "وثيقة"):
+            dt = "بطاقة التعريف الوطنية"
+        if not any(k in dt for k in ("بطاقة", "رخصة", "جواز", "تعريف", "سياقة", "سفر")):
+            return None
+        num = str(ocr.get("card_number") or ocr.get("id_number") or "").strip()
+        if not num or len(re.sub(r"\D", "", num)) < 5:
+            return None
+        return {
+            "name": nm, "hon": "السيد",
+            "id_type": dt,
+            "id_number": num,
+            "id_date": str(ocr.get("id_date") or "").strip(),
+            "id_place": str(ocr.get("id_place") or "").strip(),
+            "birth_date": str(ocr.get("birth_date") or "").strip(),
+            "birth_place": str(ocr.get("birth_place") or "").strip(),
+            "source": os.path.basename(fp),
+        }
+    except Exception as ex:
+        app_log("id ocr fields error " + repr(ex))
+        return None
+
+def collect_applicants(folder, limit=4):
+    """OCR all identity-card files in the folder. More than one valid ID = more than one applicant
+    (office models list them as «الطالبان:» with one receive bullet per applicant)."""
+    out = []
+    try:
+        cands = id_image_candidates(folder)
+    except Exception:
+        return out
+    # if there are keyword-named IDs, ignore generic unknown files (contracts/photos)
+    kw = [f for f in cands if any(k in f.lower() for k in _ID_DOC_KW)]
+    use = kw if kw else cands
+    # natural file order: CARTE.pdf before CARTE 2.pdf (primary applicant first)
+    def _id_key(s):
+        stem = os.path.splitext(s.lower())[0]
+        m = re.search(r"(\d+)\s*$", stem)
+        base = re.sub(r"\s*\d+\s*$", "", stem).strip()
+        return [base, int(m.group(1)) if m else 0]
+    use = sorted(use, key=_id_key)
+    for fn in use[:limit]:
+        r = _id_ocr_fields(os.path.join(folder, fn))
+        if not r:
+            continue
+        key = re.sub(r"\D", "", r.get("id_number") or "") or r.get("name")
+        if any((re.sub(r"\D", "", x.get("id_number") or "") or x.get("name")) == key for x in out):
+            continue
+        out.append(r)
+    # correct small OCR insertions by comparing with Latin owner tokens in the folder name
+    # (e.g. DJABER -> جابر fixes OCR «جبابر»/«جابور»; keeps «جلال» when translit would spell «جالل»)
+    try:
+        lat_tokens = [t for t in re.findall(r"[A-Za-z]{3,}", os.path.basename(folder.rstrip("\\/"))) if t.upper() not in ("CARTE", "PHOTO", "SCAN", "IMAGE")]
+        ar_hints = []
+        for t in lat_tokens:
+            ar = core.latin_to_arabic(t)
+            if ar and len(ar) >= 3:
+                ar_hints.append(ar)
+        def _is_subseq(short, long_):
+            it = iter(long_)
+            return all(ch in it for ch in short)
+        for r in out:
+            toks = r["name"].split()
+            changed = False
+            for i, tk in enumerate(toks):
+                for hint in ar_hints:
+                    if tk != hint and len(tk) - len(hint) in (1, 2) and tk[0] == hint[0] and _is_subseq(hint, tk):
+                        toks[i] = hint; changed = True; break
+            if changed:
+                r["name"] = " ".join(toks)
+    except Exception:
+        pass
+    return out
 
 def parse_input_folder(folder, co_hint=None):
     """Read raw survey DWG (via AutoCAD COM) to detect highlighted (green) parcel area."""
@@ -1282,6 +1399,12 @@ class Handler(BaseHTTPRequestHandler):
                 if lat is None or lon is None:
                     return self._json({"found": False, "error": "لم يتعرف التطبيق على موقع العقار (صورة Google)"}, 400)
                 return self._json(oldplan.lookup_old_number(lat, lon, force=bool(data.get("force"))))
+            if path == "/api/division":
+                import division
+                fol = (data.get("path") or "").strip().strip('"')
+                if not fol or not os.path.isdir(fol):
+                    return self._json({"ok": False, "error": "مجلد غير موجود"}, 404)
+                return self._json(division.process_folder(fol))
             if path == "/api/generate":
                 return self._json(self.generate(data))
             if path == "/api/open":
@@ -1319,12 +1442,32 @@ class Handler(BaseHTTPRequestHandler):
         comm = core.get_commune(co)
         if not comm: raise ValueError("البلدية غير محددة")
         inp = (F.get("input_dir") or "").strip().strip('"')
-        # auto-fill applicant identity from the ID-card image when missing or placeholder (e.g. folder name "6710")
+        # auto-fill applicant identity from the ID-card image(s) when missing or placeholder
+        # (folder with several IDs = several applicants: models write «الطالبان:» + one bullet each)
+        applicants = []
         if inp and os.path.isdir(inp):
+            try:
+                applicants = collect_applicants(inp)
+            except Exception as ex:
+                app_log("collect applicants error " + repr(ex))
+                applicants = []
+            if len(applicants) >= 2:
+                F["applicants"] = applicants
+                F["demandeur"] = " و ".join(str(a.get("name") or "").strip() for a in applicants if a.get("name"))
+                F["demandeur_label"] = "الطالبان"
+                F["hon"] = F.get("hon") or "السيد"
+                _a0 = applicants[0]
+                for _fld in ("id_type", "id_number", "id_date", "id_place", "birth_date", "birth_place"):
+                    if not str(F.get(_fld) or "").strip() and _a0.get(_fld):
+                        F[_fld] = _a0[_fld]
+                if not str(F.get("id_type") or "").strip():
+                    F["id_type"] = "بطاقة التعريف الوطنية"
+                app_log("multi applicants: " + " | ".join(
+                    str(a.get("name") or "") + " (" + str(a.get("id_number") or "") + ")" for a in applicants))
             dn0 = str(F.get("demandeur") or "").strip()
             bad_name = (not dn0) or bool(re.fullmatch(r"\s*\d+\s*", dn0)) or (not re.search(r"[\u0621-\u064A]", dn0))
             need = bad_name or not F.get("birth_date") or not F.get("birth_place") or not F.get("id_number") or not F.get("id_date") or not F.get("id_place")
-            if need:
+            if need and len(applicants) < 2:
                 try:
                     fp_id = find_id_image(inp)
                     if fp_id:
@@ -1342,6 +1485,26 @@ class Handler(BaseHTTPRequestHandler):
                                 F["id_type"] = _dt
                             nm = ((ocr.get("nom") or "").strip() + " " + (ocr.get("prenom") or "").strip()).strip()
                             if bad_name and nm:
+                                # reconcile OCR name with the Latin folder-name transliteration when
+                                # every differing token is a known dictionary name and close (fixes
+                                # OCR slips like يحي/فوزي -> يحيى/فواز)
+                                try:
+                                    import difflib as _dl
+                                    base_nm = re.sub(r"^\s*\d+\s*[-_.]\s*", "", os.path.basename(inp.rstrip("\/")))
+                                    ar_f = core.latin_to_arabic(base_nm)
+                                    ot = nm.split(); ft = ar_f.split()
+                                    lat = [w for w in re.split(r"\s+", base_nm) if w]
+                                    if len(ot) == len(ft) == len(lat):
+                                        ok_rep = True; changed = False
+                                        for a_, b_, lw_ in zip(ot, ft, lat):
+                                            if a_ == b_: continue
+                                            if lw_.upper() not in core._NAME_DICT or _dl.SequenceMatcher(None, a_, b_).ratio() < 0.45:
+                                                ok_rep = False; break
+                                            changed = True
+                                        if ok_rep and changed:
+                                            nm = ar_f
+                                except Exception:
+                                    pass
                                 F["demandeur"] = nm; bad_name = False
                             for fld, ok in (("birth_date", "birth_date"), ("birth_place", "birth_place"),
                                             ("id_number", "id_number"), ("id_date", "id_date"), ("id_place", "id_place")):
@@ -1415,7 +1578,15 @@ class Handler(BaseHTTPRequestHandler):
             _v = str(_v or "").strip()
             if not _v:
                 continue
-            _nb[_nk] = (_nb[_nk] + " / " + _v) if _nk in _nb and _v not in _nb[_nk] else _nb.get(_nk, _v)
+            if _nk in _nb:
+                if _v in _nb[_nk]:
+                    continue
+                if _nb[_nk] in _v:
+                    _nb[_nk] = _v
+                else:
+                    _nb[_nk] = _nb[_nk] + " / " + _v
+            else:
+                _nb[_nk] = _v
         phys_bounds = _nb
         # ---- authoritative geolocation refresh + auto cadastral identity -------------
         # the browser may send a stale/approx pin; recompute from the raster, and if the
@@ -1428,14 +1599,30 @@ class Handler(BaseHTTPRequestHandler):
                     F["lat"] = gnow.get("lat"); F["lon"] = gnow.get("lon")
                     _sec0 = str(F.get("section") or "").strip()
                     _grp0 = str(F.get("group") or "").strip()
+                    def _zero_ref(v):
+                        dg = re.sub(r"\D", "", str(v or ""))
+                        return (not dg) or int(dg) == 0
                     _se = gnow.get("se"); _il = gnow.get("il")
-                    if not (_sec0 and _grp0) and _se and _il:
+                    if (not _se or not _il) and _se is None:
+                        # rural KML point may not fall in a group (6778-A): resolve section/group
+                        # from the urban survey plan by point-in-polygon/shape like /api/input does
+                        try:
+                            _uc = core.match_urban_plan(co, info_norm, F.get("area"), geo=gnow)
+                            if _uc and _uc[0].get("sec") and _uc[0].get("grp"):
+                                _se = _uc[0].get("sec"); _il = _uc[0].get("grp")
+                                app_log("geo urban-plan match: %s/%s" % (_se, _il))
+                        except Exception as _ex:
+                            app_log("geo urban-plan match err " + repr(_ex))
+                    if (_zero_ref(_sec0) or _zero_ref(_grp0)) and _se and _il:
                         _gc = core.candidate_from_md(co, _se, _il, F.get("area"))
+                        F["section"] = str((_gc or {}).get("sec") or _se)
+                        F["group"] = str((_gc or {}).get("grp") or _il)
                         if _gc:
-                            F["section"] = str(_gc.get("sec") or _se)
-                            F["group"] = str(_gc.get("grp") or _il)
                             if not str(F.get("legal") or "").strip() and _gc.get("legal"):
                                 F["legal"] = _gc["legal"]
+                            if not str(F.get("owner") or "").strip() and _gc.get("owner_ar"):
+                                F["owner"] = _gc.get("owner_ar")
+                        app_log("geo autofill cadastre: %s/%s" % (F["section"], F["group"]))
                     elif not str(F.get("legal") or "").strip() and _sec0 and _grp0:
                         try:
                             _gc = core.candidate_from_md(co, int(re.sub(r"\D", "", _sec0)), int(re.sub(r"\D", "", _grp0)), F.get("area"))
@@ -1586,7 +1773,8 @@ class Handler(BaseHTTPRequestHandler):
                             b2[_sd] = phys_bounds[_sd]
                 # never keep stale «فائض / مجموعة ملكية» values from the template/UI
                 b2 = {k: str(v or "").strip() for k, v in b2.items()
-                      if str(v or "").strip() and ("فائض" not in str(v)) and ("مجموعة ملكية" not in str(v))}
+                      if str(v or "").strip() and ("فائض" not in str(v)) and ("مجموعة ملكية" not in str(v))
+                      and ("فضاء" not in str(v))}
                 if not b2 or any(k not in b2 for k in ("N", "S", "E", "W")):
                     if phys_bounds and len(phys_bounds) >= 2:
                         for _pk, _pv in phys_bounds.items():
@@ -1630,7 +1818,11 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         pass
             if not F2.get("receive_par"):
-                F2["receive_par"] = build_receive_par(F2)
+                if len(F2.get("applicants") or []) >= 2:
+                    F2["receive_pars"] = build_receive_pars(F2)
+                    F2["receive_par"] = F2["receive_pars"][0]
+                else:
+                    F2["receive_par"] = build_receive_par(F2)
             if not F2.get("inspect_par"):
                 F2["inspect_par"] = build_inspect_par(F2)
             for dk in ("birth_date", "id_date", "done_date"):
@@ -1714,6 +1906,7 @@ class Handler(BaseHTTPRequestHandler):
                 "old_num2": (F.get("old_num2") or "").strip(),
                 "old_inv": (F.get("old_inv") or "").strip(),
                 "old_place": old_place_prefixed(F.get("old_place")),
+                "applicants": F.get("applicants") or [],
             }
             out_plan = os.path.join(acad_dir, "PV.dwg")
             # never overwrite the input levant/working drawing when it happens to be named PV.dwg
