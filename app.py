@@ -427,13 +427,39 @@ def detect_commune(folder, extra=""):
                 # length is only a last tie-breaker (never let a longer office town win).
                 ctx = blob.count("بلديه" + n) + blob.count("دائره" + n)
                 cnt = blob.count(n)
-                score = (ctx > 0, ctx, cnt, len(n))
+                # frequency first (architect-stamp town is cited once, the real commune several times);
+                # «بلدية/دائرة × name» only breaks ties, then length
+                score = (cnt, ctx > 0, len(n))
                 if best is None or score > best[0]:
                     best = (score, c)
     if best:
         c = best[1]
         return {"co": c["co"], "name": c["display_ar"], "daira": c.get("daira_ar", ""), "wilaya": c.get("wilaya_ar", "") or "سطيف"}
     return None
+
+def parse_sec_grp_texts(texts):
+    """Extract (section, group) from explicit drawing texts like «مجموعة ملكية رقم 252 قسم 81»."""
+    try:
+        blob = " ".join(str(t or "") for t in texts)
+        # convert Arabic-Indic digits if any
+        tr = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+        blob = blob.translate(tr)
+        pats = [
+            (r"مجموعة\s*ملكية\s*رقم\s*[:：]?\s*(\d+).{0,45}?قسم\s*[:：]?\s*(\d+)", "sg"),
+            (r"قسم\s*[:：]?\s*(\d+).{0,45}?مجموعة\s*ملكية\s*رقم\s*[:：]?\s*(\d+)", "gs"),
+            (r"il[oô]t\s*[:：]?\s*(\d+).{0,25}?sec(?:tion)?\s*[:：]?\s*(\d+)", "sg"),
+        ]
+        import re as _re
+        for pat, order in pats:
+            m = _re.search(pat, blob)
+            if m:
+                a, b = int(m.group(1)), int(m.group(2))
+                if 1 <= a <= 9999 and 1 <= b <= 999:
+                    return (b, a) if order == "sg" else (a, b)
+    except Exception:
+        pass
+    return None
+
 
 def _dwg_candidates(folder):
     """Any .dwg in the folder; generated outputs (PV*.dwg) are ignored when a real levant/
@@ -466,6 +492,8 @@ def find_levant_dwg(folder):
     if not cands:
         return None
     fallback = cands[0]
+    if len(cands) == 1:
+        return fallback  # single DWG: no need to open/scan it twice (huge drawings are slow)
     try:
         acad = cadplan.attach()
     except Exception:
@@ -623,6 +651,74 @@ def collect_applicants(folder, limit=4):
         pass
     return out
 
+_SCAN_CACHE = {}
+
+def _fast_scan_dwg(doc, dwg_path=None):
+    """Read only TEXT/MTEXT and green (color 3) LWPOLYLINE via AutoCAD selection filters.
+    Huge architect drawings (9000+ entities) scan in seconds instead of minutes. Falls back to
+    the plain full loop when the selection filter is unavailable."""
+    texts = []; areas = []
+    try:
+        if dwg_path:
+            st = os.stat(dwg_path)
+            key = (os.path.abspath(dwg_path), int(st.st_mtime), int(st.st_size))
+            if key in _SCAN_CACHE:
+                c = _SCAN_CACHE[key]
+                return list(c[0]), list(c[1]), True
+        else:
+            key = None
+    except Exception:
+        key = None
+    try:
+        import pythoncom
+        from win32com.client import VARIANT
+        try:
+            doc.SelectionSets.Item("HS_INPUT_SCAN").Delete()
+        except Exception:
+            pass
+        ss = doc.SelectionSets.Add("HS_INPUT_SCAN")
+        try:
+            # texts
+            ss.Select(5, None, None,
+                      VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_I2, [0]),
+                      VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_VARIANT, ["MTEXT,TEXT"]))
+            for i in range(ss.Count):
+                try:
+                    e = ss.Item(i)
+                    t = cadplan.plain(str(e.TextString))
+                    if t:
+                        texts.append(t)
+                except Exception:
+                    pass
+            # green polylines only (DXF 62 = color index 3)
+            ss.Clear()
+            try:
+                ss.Select(5, None, None,
+                          VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_I2, [0, 62]),
+                          VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_VARIANT, ["LWPOLYLINE", 3]))
+            except Exception:
+                ss.Clear()
+                ss.Select(5, None, None,
+                          VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_I2, [0]),
+                          VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_VARIANT, ["LWPOLYLINE"]))
+            for i in range(ss.Count):
+                try:
+                    e = ss.Item(i)
+                    a = float(e.Area)
+                    if int(e.Color) == 3 and a > 5:
+                        areas.append(round(a, 2))
+                except Exception:
+                    pass
+        finally:
+            try: ss.Delete()
+            except Exception: pass
+        if key is not None:
+            _SCAN_CACHE[key] = (list(texts), list(areas))
+        return texts, areas, True
+    except Exception:
+        return texts, areas, False
+
+
 def parse_input_folder(folder, co_hint=None):
     """Read raw survey DWG (via AutoCAD COM) to detect highlighted (green) parcel area."""
     folder = folder.strip().strip('"')
@@ -642,26 +738,41 @@ def parse_input_folder(folder, co_hint=None):
             time.sleep(0.6)
             ms = doc.ModelSpace
             areas = []
-            for i in range(ms.Count):
+            _ftexts, areas, _fast_ok = _fast_scan_dwg(doc, dwg)
+            if _fast_ok:
+                dwg_texts.extend(_ftexts)
+            else:
+                for i in range(ms.Count):
+                    try:
+                        e = ms.Item(i)
+                        if e.ObjectName == "AcDbPolyline":
+                            col = int(e.Color)
+                            a = float(e.Area)
+                            if col == 3 and a > 5:
+                                areas.append(round(a, 2))
+                        elif e.ObjectName in ("AcDbMText", "AcDbText"):
+                            t = cadplan.plain(str(e.TextString))
+                            if t: dwg_texts.append(t)
+                    except Exception:
+                        pass
+            _div_like0 = bool(
+                any("تقسيم" in f for f in res["files"]) or
+                any(("شهادة تقسيم" in t or "طلب شهادة تقسيم" in t or "الحالة الراهنة" in t) for t in dwg_texts)
+            )
+            _sg0 = parse_sec_grp_texts(dwg_texts)
+            if _div_like0 and _sg0:
+                # division dossier: explicit group/section in the drawing is authoritative and the
+                # huge architect drawing need not be scanned by _source_info just to guess an area
+                info = None
+                res["detected_kind"] = "مسكن" if any(("مسكن" in t or "طابق" in t or "سكن" in t) for t in dwg_texts) else "قطعة أرض"
+            else:
                 try:
-                    e = ms.Item(i)
-                    if e.ObjectName == "AcDbPolyline":
-                        col = int(e.Color)
-                        a = float(e.Area)
-                        if col == 3 and a > 5:
-                            areas.append(round(a, 2))
-                    elif e.ObjectName in ("AcDbMText", "AcDbText"):
-                        t = cadplan.plain(str(e.TextString))
-                        if t: dwg_texts.append(t)
+                    info = cadplan._source_info(doc)
+                    if info.get("green_area"):
+                        areas = [round(float(info["green_area"]), 2)]
+                    res["detected_kind"] = info.get("parcel_kind") or ("مسكن في طور الإنجاز" if info.get("has_hatch") else "قطعة أرض")
                 except Exception:
-                    pass
-            try:
-                info = cadplan._source_info(doc)
-                if info.get("green_area"):
-                    areas = [round(float(info["green_area"]), 2)]
-                res["detected_kind"] = info.get("parcel_kind") or ("مسكن في طور الإنجاز" if info.get("has_hatch") else "قطعة أرض")
-            except Exception:
-                res["detected_kind"] = "قطعة أرض"
+                    res["detected_kind"] = "قطعة أرض"
             if areas:
                 res["area"] = fmt_area(max(areas))
             if not was:
@@ -690,8 +801,11 @@ def parse_input_folder(folder, co_hint=None):
                                   "daira": _c.get("daira_ar", ""), "wilaya": _c.get("wilaya_ar", "") or "سطيف"}
         except Exception:
             pass
+    _sg = parse_sec_grp_texts(dwg_texts)
+    if _sg:
+        res["drawing_sec"], res["drawing_grp"] = _sg
     res["unit_k"] = 1.0
-    if res.get("commune") and info:
+    if res.get("commune") and info and not _sg:
         # detect working-drawing units (normal levant 1 unit=1m; 1:500 paper DWG = 2 units/m)
         try:
             gp0 = pick_sat_image(folder, info)
@@ -719,20 +833,43 @@ def parse_input_folder(folder, co_hint=None):
     if res["commune"]:
         fname = os.path.basename(folder.rstrip("\\/"))
         fname = re.sub(r"^\s*\d+\s*[-_.]\s*", "", fname)  # drop leading reference number
-        cands = core.auto_find_property(res["commune"]["co"], fname, res.get("area"))
+        fast_c = None
+        cands = None
+        if _sg:
+            try:
+                fast_c = core.candidate_from_md(res["commune"]["co"], _sg[0], _sg[1], res.get("area"))
+            except Exception:
+                fast_c = None
+            if fast_c:
+                cands = [fast_c]
+                res["match_method"] = "drawing_text"
+                try:
+                    _kl = core.kml_lookup_any(res["commune"]["co"], _sg[0], _sg[1])
+                    if _kl:
+                        _ctr = _kl.get("centroid") or [None, None]
+                        res["geo"] = {"ok": True, "lat": _ctr[1], "lon": _ctr[0], "score": 1.0,
+                                      "se": _sg[0], "il": _sg[1],
+                                      "source": os.path.basename(_kl.get("source") or ""),
+                                      "from": "drawing_text", "approx": True}
+                except Exception:
+                    pass
+        if cands is None:
+            cands = core.auto_find_property(res["commune"]["co"], fname, res.get("area"))
         # --- geolocate from the embedded Google image (authoritative) ---
-        try:
-            gp = pick_sat_image(folder, info)
-            if gp and info:
-                g = locate.locate(info, gp, res["commune"]["co"])
-                res["geo"] = g
-                if g and g.get("ok") and g.get("se") and g.get("il"):
-                    gc = core.candidate_from_md(res["commune"]["co"], g["se"], g["il"], res.get("area"))
-                    if gc:
-                        cands = [c for c in cands if not (int(c["sec"]) == int(g["se"]) and int(c["grp"]) == int(g["il"]))]
-                        cands.insert(0, gc)
-        except Exception as ex:
-            res["geo"] = {"ok": False, "error": str(ex)}
+        # (skipped when the drawing itself names an existing group/section: instant + exact)
+        if not (fast_c and res.get("geo")):
+            try:
+                gp = pick_sat_image(folder, info)
+                if gp and info:
+                    g = locate.locate(info, gp, res["commune"]["co"])
+                    res["geo"] = g
+                    if g and g.get("ok") and g.get("se") and g.get("il"):
+                        gc = core.candidate_from_md(res["commune"]["co"], g["se"], g["il"], res.get("area"))
+                        if gc:
+                            cands = [c for c in cands if not (int(c["sec"]) == int(g["se"]) and int(c["grp"]) == int(g["il"]))]
+                            cands.insert(0, gc)
+            except Exception as ex:
+                res["geo"] = {"ok": False, "error": str(ex)}
         # --- urban survey-plan match: coordinates FIRST (point-in-polygon on the urban KMZ),
         # then shape+area fallback.  This is authoritative for urban properties whose owner name
         # is not in the MDB (or when the folder name only matches a distant namesake).
@@ -811,7 +948,7 @@ def parse_input_folder(folder, co_hint=None):
     # physical boundary labels read from the levant + Google context (neighbour house / wadi / road)
     res["boundary_suggest"] = {}
     try:
-        if res.get("dwg") and res.get("commune"):
+        if res.get("dwg") and res.get("commune") and not res.get("division_like"):
             sat = pick_sat_image(folder, info)
             res["boundary_suggest"] = cadplan.suggest_physical_boundaries_file(
                 res["dwg"], res["commune"]["co"], sat, unit_k=res.get("unit_k", 1.0))
