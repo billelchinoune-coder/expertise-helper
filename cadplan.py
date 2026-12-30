@@ -3047,7 +3047,7 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
         base_anchor = (0.0, 0.0)
         try:
             sp0 = info.get("site_pts") or []
-            if mpts and sp0 and len(mpts) == len(sp0):
+            if mpts and sp0:
                 base_anchor = (sum(p[0] for p in mpts) / len(mpts) - sum(p[0] for p in sp0) / len(sp0),
                                sum(p[1] for p in mpts) / len(mpts) - sum(p[1] for p in sp0) / len(sp0))
         except Exception:
@@ -3586,7 +3586,7 @@ def _plan_similarity(info, F):
 _LAST_SAT_SHIFT_RAW = (0.0, 0.0)
 
 def _align_cadastral_to_sat_image(sat_img_path, img_x0, img_y0, ref_w, ref_h, ref_rings,
-                                    max_shift_m=30.0, plan_scale=1.0):
+                                    max_shift_m=12.0, plan_scale=1.0):
     """Align projected cadastral lines directly onto roads & buildings visible in the Google
     satellite image using pure RIGID translation (dx, dy). NEVER rescales cadastral lines or levant!
     Returns (dx_plan_mm, dy_plan_mm, base_score, best_score)."""
@@ -3613,8 +3613,8 @@ def _align_cadastral_to_sat_image(sat_img_path, img_x0, img_y0, ref_w, ref_h, re
         lo = int(max(15, 0.66 * v_med))
         hi = int(min(240, 1.33 * v_med))
         edges = cv2.Canny(blur, lo, hi)
-        # Smooth distance-field score so nearby road/house edges pull lines cleanly onto alignment
-        score_map = cv2.GaussianBlur(edges.astype(np.float32), (11, 11), 2.5)
+        # Smooth distance-field score tightly around crisp roads/walls/roofs
+        score_map = cv2.GaussianBlur(edges.astype(np.float32), (7, 7), 1.5)
         mx_s = float(score_map.max())
         if mx_s <= 1e-6:
             return (0.0, 0.0, 0.0, 0.0)
@@ -3671,7 +3671,7 @@ def _align_cadastral_to_sat_image(sat_img_path, img_x0, img_y0, ref_w, ref_h, re
                     best = (sc, dx_p, dy_p)
         best_sc, fx_p, fy_p = best
         # Only accept translation when road/house edge correlation clearly improves over raw KMZ
-        if best_sc < max(base_sc * 1.08, base_sc + 0.025):
+        if best_sc < max(base_sc * 1.12, base_sc + 0.035):
             return (0.0, 0.0, round(base_sc, 4), round(best_sc, 4))
         # Convert image pixel shift back to plan mm (note image Y points down, CAD Y points up)
         dx_mm = float(fx_p) / sx_px
@@ -3682,10 +3682,12 @@ def _align_cadastral_to_sat_image(sat_img_path, img_x0, img_y0, ref_w, ref_h, re
         return (0.0, 0.0, 0.0, 0.0)
 
 
-def _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, lev_ents=None, ins=None):
-    """Beside the sheet: the Google image from the input file, scaled to its true geo size
-    (image scale may be adjusted; levant & cadastral scales are NOT touched), with the FULL
-    levant plan overlaid and the cadastral plan in red — like the office models."""
+def _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, lev_ents=None, ins=None, lev_scale=None):
+    """Beside the sheet: the Google image from the input file at true ground size (ONLY the Google
+    image scale may be adjusted); the FULL levant and cadastral survey plan stay strictly at true
+    1:1 metric scale (plan_scale forced to 1.0 — never touched by the printed sheet scale)."""
+    # Hard domain rule: NEVER rescale the cadastral survey plan or levant on the big Google image!
+    plan_scale = 1.0
     try:
         if not satellite_jpg or not os.path.exists(satellite_jpg):
             return
@@ -3802,6 +3804,12 @@ def _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, le
                 except Exception:
                     off_x = off_y = 0.0
                 dxr += off_x * float(plan_scale); dyr += off_y * float(plan_scale)
+                _ls = float(lev_scale if lev_scale is not None else 1.0)
+                if _ls <= 1e-6:
+                    _ls = 1.0
+                _origin0 = VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, [0.0, 0.0, 0.0])
+                _dx_to_ref = ref_cx - raw_cx + off_x
+                _dy_to_ref = ref_cy - raw_cy + off_y
                 for it in lev_ents:
                     try:
                         if isinstance(it, str):
@@ -3821,7 +3829,13 @@ def _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, le
                         cp = e.Copy()
                         if cp is None:
                             continue
-                        _move_ent(doc, cp, dxr, dyr)
+                        if abs(_ls - 1.0) > 1e-6:
+                            # Restore copied reference entity from printed sheet scale back to true 1:1 metres
+                            _move_ent(doc, cp, -float(ins[0]), -float(ins[1]))
+                            cp.ScaleEntity(_origin0, 1.0 / _ls)
+                            _move_ent(doc, cp, _dx_to_ref, _dy_to_ref)
+                        else:
+                            _move_ent(doc, cp, dxr, dyr)
                         n_lev += 1
                     except Exception:
                         pass
@@ -3907,18 +3921,35 @@ def _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, le
                         break
                 if n_draw > 1200:
                     break
-            # Align cadastral lines DIRECTLY onto roads & houses in the Google photo via pure rigid
-            # translation (dx, dy) — NEVER rescale the cadastral plan or levant!
+            pts_b = info.get("site_pts") or []
+            if len(pts_b) > 2:
+                qs_b = [to_ref(float(px), float(py)) for (px, py) in pts_b]
+                bx = sum(q[0] for q in qs_b) / len(qs_b)
+                by = sum(q[1] for q in qs_b) / len(qs_b)
+            else:
+                bx = ref_cx
+                by = ref_cy
+            # Align cadastral lines DIRECTLY onto roads & houses around the parcel in the Google photo
+            # via pure rigid translation (dx, dy) — NEVER rescale the cadastral plan or levant!
             global _LAST_SAT_SHIFT_RAW
             _LAST_SAT_SHIFT_RAW = (0.0, 0.0)
             if ref_rings:
+                near_rings = []
+                for _rr in ref_rings:
+                    if not _rr:
+                        continue
+                    _rcx = sum(p[0] for p in _rr) / len(_rr)
+                    _rcy = sum(p[1] for p in _rr) / len(_rr)
+                    if math.hypot(_rcx - bx, _rcy - by) <= 140.0 * float(plan_scale):
+                        near_rings.append(_rr)
+                _align_rings = near_rings if len(near_rings) >= 3 else ref_rings
                 _dx_mm, _dy_mm, _sc0, _sc1 = _align_cadastral_to_sat_image(
-                    ref_img, img_x0, img_y0, ref_w, ref_h, ref_rings,
-                    max_shift_m=30.0, plan_scale=float(plan_scale)
+                    ref_img, img_x0, img_y0, ref_w, ref_h, _align_rings,
+                    max_shift_m=12.0, plan_scale=float(plan_scale)
                 )
                 if abs(_dx_mm) > 0.05 or abs(_dy_mm) > 0.05:
-                    print("ref image-edge rigid shift (mm):", round(_dx_mm, 2), round(_dy_mm, 2),
-                          "score:", _sc0, "->", _sc1, flush=True)
+                    print("ref image-edge rigid shift (m):", round(_dx_mm, 2), round(_dy_mm, 2),
+                          "score:", _sc0, "->", _sc1, "near_rings:", len(_align_rings), flush=True)
                     ref_rings = [[(qx + _dx_mm, qy + _dy_mm) for (qx, qy) in ring] for ring in ref_rings]
                     if float(plan_scale) > 1e-6:
                         _LAST_SAT_SHIFT_RAW = (float(_dx_mm) / float(plan_scale), float(_dy_mm) / float(plan_scale))
@@ -3926,14 +3957,6 @@ def _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, le
             # easily select / move / scale / erase the whole survey plan with one click
             if ref_rings:
                 try:
-                    pts = info.get("site_pts") or []
-                    if len(pts) > 2:
-                        qs = [to_ref(float(px), float(py)) for (px, py) in pts]
-                        bx = sum(q[0] for q in qs) / len(qs)
-                        by = sum(q[1] for q in qs) / len(qs)
-                    else:
-                        bx = ref_cx
-                        by = ref_cy
                     blk_name = "CAD_PLAN_REF"
                     try:
                         doc.Blocks.Item(blk_name)
@@ -4313,9 +4336,9 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         print("lev cleanup err", ex)
 
     # 1b) compute direct satellite road/building rigid alignment & build side Google reference FIRST
-    # so _LAST_SAT_SHIFT_RAW applies identically to BOTH CAD_PLAN_REF and the in-frame survey extract
-    # (levant & survey plan scales are NEVER touched — rigid translation only).
-    _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=scale, lev_ents=lev_ents, ins=ins)
+    # so _LAST_SAT_SHIFT_RAW applies identically to BOTH CAD_PLAN_REF and the in-frame survey extract.
+    # On the big Google reference, plan_scale is ALWAYS 1.0 (true metres) — sheet scale ONLY applies inside A3!
+    _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, lev_ents=lev_ents, ins=ins, lev_scale=scale)
 
     # 2) cadastral neighbours in red + boundary texts + group label
     cad_nb = _add_cadastral_overlay(doc, ms, ins, scale, info, F, satellite_jpg=satellite_jpg)

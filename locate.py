@@ -284,19 +284,24 @@ def locate(info, g_path, co):
                 return _match_region(g_base, (lonc - span, latc - span, lonc + span, latc + span), z,
                                      0, 0, max_tiles=1200,
                                      img_w_m=rw_raw * sf, img_h_m=rh_raw * sf)
-            bsf = (None, 1.0, -1.0)
+            _r1 = _try_scale(1.0)
+            _s1 = _r1["score"] if _r1 else -1.0
+            bsf = (_r1, 1.0, _s1)
             for sf in [0.85 + 0.025 * i for i in range(13)]:
+                if abs(sf - 1.0) < 1e-4:
+                    continue
                 rsf = _try_scale(sf)
-                if rsf and rsf["score"] > bsf[2]:
+                if rsf and rsf["score"] > bsf[2] and (bsf[1] != 1.0 or rsf["score"] > _s1 + 0.02):
                     bsf = (rsf, sf, rsf["score"])
             if bsf[0] is not None:
-                lo = max(0.80, bsf[1] - 0.025); hi = min(1.20, bsf[1] + 0.025)
-                sf2 = lo
-                while sf2 <= hi + 1e-9:
-                    rsf = _try_scale(sf2)
-                    if rsf and rsf["score"] > bsf[2]:
-                        bsf = (rsf, sf2, rsf["score"])
-                    sf2 += 0.005
+                if abs(bsf[1] - 1.0) > 1e-4:
+                    lo = max(0.80, bsf[1] - 0.025); hi = min(1.20, bsf[1] + 0.025)
+                    sf2 = lo
+                    while sf2 <= hi + 1e-9:
+                        rsf = _try_scale(sf2)
+                        if rsf and rsf["score"] > bsf[2]:
+                            bsf = (rsf, sf2, rsf["score"])
+                        sf2 += 0.005
                 s0 = float(bsf[1]); img_sx = img_sy = s0
                 rbest = bsf[0]
                 latc1, lonc1 = _num2deg((rbest["tx0"] * 256 + rbest["xx"] + rbest["tw"] / 2.0) / 256.0,
@@ -304,7 +309,7 @@ def locate(info, g_path, co):
                                         rbest["z"])
                 # ---- high-resolution separate X/Y scale + centre refinement (z17) ----
                 # raster_bb can be stretched in Y when the image was enlarged by hand; Google
-                # image pixels are square, so measure X and Y independently.
+                # image pixels are square, so only accept non-uniform X/Y when score clearly improves.
                 def _try_xy(fx, fy, latc, lonc, z=17, span=0.004):
                     return _match_region(g_base, (lonc - span, latc - span, lonc + span, latc + span),
                                          z, 0, 0, max_tiles=1600,
@@ -331,11 +336,13 @@ def locate(info, g_path, co):
                                 continue
                             fx = v if axis == 0 else img_sx
                             fy = v if axis == 1 else img_sy
+                            if abs(fx - fy) > 0.15:
+                                continue
                             try:
                                 rr = _try_xy(fx, fy, cur_best[3], cur_best[4], z=17, span=0.004)
                             except Exception:
                                 rr = None
-                            if rr and rr["score"] > cur_best[0]:
+                            if rr and rr["score"] > cur_best[0] + 0.015:
                                 lc, ln = _num2deg((rr["tx0"] * 256 + rr["xx"] + rr["tw"] / 2.0) / 256.0,
                                                   (rr["ty0"] * 256 + rr["yy"] + rr["th"] / 2.0) / 256.0,
                                                   rr["z"])
