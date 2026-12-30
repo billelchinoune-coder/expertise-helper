@@ -1251,6 +1251,22 @@
           $('gen-warn').style.display = '';
         }
         let h = `<strong>تم إنشاء الخبرة بنجاح</strong><br><span class="code-path">${esc(d.dossier)}</span>`;
+        if (d.model_case || d.visual_audit || d.align_report) {
+          const va = d.visual_audit || {};
+          const ar = d.align_report || {};
+          const score = (typeof va.similarity_score === 'number') ? `${Math.round(va.similarity_score)}%` : '—';
+          const mLabel = va.model_title || d.model_case || '—';
+          const feats = Array.isArray(ar.reference_features) && ar.reference_features.length ? ar.reference_features.join('، ') : '';
+          const shiftTxt = (typeof ar.applied_dx_m === 'number' && typeof ar.applied_dy_m === 'number' && (Math.abs(ar.applied_dx_m) > 0.1 || Math.abs(ar.applied_dy_m) > 0.1))
+            ? `إزاحة تصحيحية: شرق ${ar.applied_dx_m.toFixed(1)}م / شمال ${ar.applied_dy_m.toFixed(1)}م`
+            : (ar.checked ? 'مطابقة متمركزة (بدون إزاحة إضافية)' : '');
+          h += `<div style="margin-top:8px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:12.5px;line-height:1.6">
+            <div><strong>النموذج الأقرب:</strong> ${esc(mLabel)}${score !== '—' ? ` · <strong>التطابق البصري:</strong> ${esc(score)}` : ''}</div>
+            ${shiftTxt ? `<div><strong>مطابقة صورة قوقل:</strong> ${esc(shiftTxt)}${feats ? ` (${esc(feats)})` : ''}</div>` : ''}
+            ${va.summary_ar ? `<div>${esc(va.summary_ar)}</div>` : ''}
+            ${Array.isArray(va.issues) && va.issues.length ? `<div style="color:#b45309"><strong>ملاحظات للمراجعة:</strong> ${esc(va.issues.slice(0, 4).join(' · '))}</div>` : ''}
+          </div>`;
+        }
         h += `<div class="row" style="margin-top:10px">
           <button class="btn secondary" data-open-path="${esc(d.dossier)}">فتح المجلد</button>
           ${d.docx ? `<button class="btn" data-open-path="${esc(d.docx)}">فتح Word</button>` : ''}

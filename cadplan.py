@@ -117,6 +117,323 @@ def _lesson_hatch_scale(default=0.4):
     return default
 
 
+def _lesson_green_width(default=0.7):
+    try:
+        c = _ACTIVE_CASE or {}
+        w = (c.get("styles") or {}).get("green_parcel_width")
+        if w is not None:
+            fv = float(w)
+            if 0.5 <= fv <= 1.0:
+                return fv
+    except Exception:
+        pass
+    return default
+
+
+def _lesson_survey_width(default=0.25):
+    try:
+        c = _ACTIVE_CASE or {}
+        rpw = (c.get("styles") or {}).get("red_polylines_widths") or {}
+        # Pick crisp representative width capped at 0.35 so thin survey lines never bury walls
+        vals = []
+        for k, cnt in rpw.items():
+            try:
+                fk = float(k)
+                if 0.15 <= fk <= 0.6:
+                    vals.append((int(cnt or 0), fk))
+            except Exception:
+                pass
+        if vals:
+            vals.sort(key=lambda z: -z[0])
+            return min(0.35, max(0.22, vals[0][1]))
+    except Exception:
+        pass
+    return default
+
+
+def _find_model_image(case):
+    """Locate the real office model PNG (benchmarks/exports/<case_id>.png) for visual comparison."""
+    try:
+        if not case:
+            return None
+        rel = str(case.get("export_png") or "").strip()
+        cid = str(case.get("case_id") or "").strip()
+        roots = [
+            os.path.dirname(os.path.abspath(__file__)),
+            os.getcwd(),
+        ]
+        cands = []
+        for rt in roots:
+            if rel:
+                cands.append(os.path.join(rt, rel.replace("/", os.sep)))
+            if cid:
+                cands.append(os.path.join(rt, "benchmarks", "exports", cid + ".png"))
+                cands.append(os.path.join(rt, "benchmarks", "screenshots_for_ai", cid + ".png"))
+        for cp in cands:
+            if os.path.exists(cp) and os.path.getsize(cp) > 1000:
+                return cp
+    except Exception:
+        pass
+    return None
+
+
+def _vision_align_cadastral_to_sat(sat_img_path, img_x0, img_y0, ref_w, ref_h,
+                                   ref_rings, site_pts_ref, bx, by, out_stem=None):
+    """Render a zoomed 1:1 metric overlay (Google photo + green levant parcel + red cadastral plan
+    + 20m labeled grid) and ask the vision model to inspect houses, roads, wadis/valleys and land
+    boundaries. Returns pure rigid translation (dx_m, dy_m, report) — NEVER rescales or rotates!"""
+    report = {"checked": False, "aligned": True, "applied_dx_m": 0.0, "applied_dy_m": 0.0,
+              "confidence": 0.0, "reference_features": [], "notes": ""}
+    try:
+        if not (sat_img_path and os.path.exists(sat_img_path) and ref_rings and ref_w > 5.0 and ref_h > 5.0):
+            return 0.0, 0.0, report
+        import base64, json as _json
+        from PIL import Image, ImageDraw
+        import app as _app
+        if not _app._deepseek_key():
+            return 0.0, 0.0, report
+        im = Image.open(sat_img_path).convert("RGB")
+        pw, ph = im.size
+        if pw < 64 or ph < 64:
+            return 0.0, 0.0, report
+        sx = float(pw) / float(ref_w)
+        sy = float(ph) / float(ref_h)
+
+        # Zoomed crop (~110m radius around parcel) so houses/roads/wadis/boundaries are crystal clear
+        half_m = min(max(ref_w, ref_h) * 0.45, 110.0)
+        half_m = max(half_m, 65.0)
+        cx0 = max(img_x0, bx - half_m); cx1 = min(img_x0 + ref_w, bx + half_m)
+        cy0 = max(img_y0, by - half_m); cy1 = min(img_y0 + ref_h, by + half_m)
+        if cx1 - cx0 < 30.0 or cy1 - cy0 < 30.0:
+            cx0, cy0, cx1, cy1 = img_x0, img_y0, img_x0 + ref_w, img_y0 + ref_h
+
+        def _render_overlay(rings_draw, save_path=None):
+            b0 = (int(max(0, (cx0 - img_x0) * sx)),
+                  int(max(0, (img_y0 + ref_h - cy1) * sy)),
+                  int(min(pw, (cx1 - img_x0) * sx)),
+                  int(min(ph, (img_y0 + ref_h - cy0) * sy)))
+            if b0[2] - b0[0] < 40 or b0[3] - b0[1] < 40:
+                return None
+            crop = im.crop(b0).convert("RGB")
+            cw, ch = crop.size
+            max_side = 1100
+            sc = float(max_side) / float(max(cw, ch)) if max(cw, ch) > max_side else 1.0
+            nw, nh = max(64, int(round(cw * sc))), max(64, int(round(ch * sc)))
+            crop = crop.resize((nw, nh), Image.LANCZOS)
+            dr = ImageDraw.Draw(crop)
+            def to_px(qx, qy):
+                return ((qx - cx0) / (cx1 - cx0) * nw, (cy1 - qy) / (cy1 - cy0) * nh)
+            # Crisp 20m metric grid anchored at parcel centre (bx, by)
+            step_m = 20.0
+            gx = bx - math.floor((bx - cx0) / step_m) * step_m
+            while gx <= cx1:
+                px_x, _ = to_px(gx, by)
+                dr.line([(px_x, 0), (px_x, nh)], fill=(255, 255, 0), width=1)
+                off = int(round(gx - bx))
+                dr.text((px_x + 3, 6), f"{off:+d}mE" if off != 0 else "0", fill=(255, 255, 0))
+                gx += step_m
+            gy = by - math.floor((by - cy0) / step_m) * step_m
+            while gy <= cy1:
+                _, px_y = to_px(bx, gy)
+                dr.line([(0, px_y), (nw, px_y)], fill=(255, 255, 0), width=1)
+                off = int(round(gy - by))
+                dr.text((6, px_y + 2), f"{off:+d}mN" if off != 0 else "0", fill=(255, 255, 0))
+                gy += step_m
+            # Red cadastral survey rings
+            for rr in rings_draw:
+                if len(rr) < 3:
+                    continue
+                pts = [to_px(qx, qy) for (qx, qy) in rr]
+                pts.append(pts[0])
+                dr.line(pts, fill=(255, 40, 40), width=2)
+            # Green thick levant parcel outline
+            if site_pts_ref and len(site_pts_ref) >= 3:
+                gpts = [to_px(qx, qy) for (qx, qy) in site_pts_ref]
+                gpts.append(gpts[0])
+                dr.line(gpts, fill=(0, 255, 0), width=4)
+            dr.text((8, nh - 18), "N=UP | Grid=20m | GREEN=Levant | RED=Cadastral Survey", fill=(255, 255, 255))
+            if save_path:
+                try: crop.save(save_path, quality=90)
+                except Exception: pass
+            return crop
+
+        before_path = (out_stem + "_align_before.jpg") if out_stem else None
+        crop_im = _render_overlay(ref_rings, before_path)
+        if crop_im is None:
+            return 0.0, 0.0, report
+        import io
+        buf = io.BytesIO()
+        crop_im.save(buf, format="JPEG", quality=88)
+        b64 = base64.b64encode(buf.getvalue()).decode()
+        prompt = (
+            "أنت مهندس خبير عقاري ومسّاح في الجزائر. هذه صورة قمر صناعي من Google Earth (الشمال للأعلى) "
+            "فوقها:\n"
+            "- الأخضر السميك: قطعة الرفع الطبوغرافي الحقيقية (لا يتغير سلمها أبداً).\n"
+            "- الأحمر: حدود مخطط المسح العام (لا يتغير سلمها أو دورانها أبداً، مسموح فقط إزاحة أفقية dx_m وعمودية dy_m بالمتر!).\n"
+            "- الشبكة الصفراء: خطوات كل 20 متراً (+mE شرقاً، -mE غرباً، +mN شمالاً، -mN جنوباً).\n"
+            "قارن الخطوط الحمراء مباشرة مع المعالم الظاهرة في الصورة الحقيقية: المساكن والمباني، الطرق والمسالك والممرات، الأودية والوديان، وحدود الأراضي والحقول والجدران.\n"
+            "هل الخطوط الحمراء مطابقة جيداً للمعالم في الصورة وخاصة حول القطعة الخضراء؟ إن كانت منزاحة، أعط الإزاحة المطلوبة لتحريك الخطوط الحمراء (بدون تغيير السلم).\n"
+            "أرجع JSON فقط بهذا الشكل:\n"
+            '{"aligned": true, "dx_m": 0.0, "dy_m": 0.0, "confidence": 0.0, '
+            '"reference_features": ["مساكن","طريق"], "notes": "شرح قصير بالعربية"}'
+        )
+        res = _app._deepseek_vision_multi_json(prompt, [(b64, "image/jpeg")], max_tokens=16000, timeout=90)
+        if not isinstance(res, dict) or res.get("error"):
+            report["notes"] = str((res or {}).get("error") or "")
+            return 0.0, 0.0, report
+        report["checked"] = True
+        report["aligned"] = bool(res.get("aligned", True))
+        try: conf = float(res.get("confidence") or 0.0)
+        except Exception: conf = 0.0
+        report["confidence"] = round(conf, 2)
+        rf = res.get("reference_features")
+        if isinstance(rf, list):
+            report["reference_features"] = [str(x).strip() for x in rf if str(x).strip()][:6]
+        report["notes"] = str(res.get("notes") or "")[:240]
+        try:
+            dx_m = float(res.get("dx_m") or 0.0)
+            dy_m = float(res.get("dy_m") or 0.0)
+        except Exception:
+            dx_m = dy_m = 0.0
+        dist_m = math.hypot(dx_m, dy_m)
+        if (not report["aligned"]) and conf >= 0.55 and 0.4 <= dist_m <= 25.0:
+            report["applied_dx_m"] = round(dx_m, 2)
+            report["applied_dy_m"] = round(dy_m, 2)
+            if out_stem:
+                shifted = [[(qx + dx_m, qy + dy_m) for (qx, qy) in r] for r in ref_rings]
+                _render_overlay(shifted, out_stem + "_align_after.jpg")
+            print("vision align rigid shift (m):", round(dx_m, 2), round(dy_m, 2),
+                  "conf:", report["confidence"], "refs:", report["reference_features"], flush=True)
+            if out_stem:
+                try: open(out_stem + "_align_report.json", "w", encoding="utf-8").write(_json.dumps(report, ensure_ascii=False, indent=2))
+                except Exception: pass
+            return dx_m, dy_m, report
+        if out_stem:
+            try: open(out_stem + "_align_report.json", "w", encoding="utf-8").write(_json.dumps(report, ensure_ascii=False, indent=2))
+            except Exception: pass
+        return 0.0, 0.0, report
+    except Exception as ex:
+        print("vision align err", repr(ex), flush=True)
+        return 0.0, 0.0, report
+
+
+def _render_plan_preview_png(ms, out_png, site_img_path=None):
+    """Fast deterministic PIL rendering of the generated A3 sheet for visual model comparison
+    (never triggers AutoCAD Plot dialogs or hangs COM)."""
+    try:
+        from PIL import Image, ImageDraw
+        x0, y0, x1, y1 = SHEET
+        W, H = 1560, int(round(1560 * (y1 - y0) / (x1 - x0)))
+        im = Image.new("RGB", (W, H), (28, 33, 39))
+        dr = ImageDraw.Draw(im)
+        def to_px(qx, qy):
+            return ((float(qx) - x0) / (x1 - x0) * W, (y1 - float(qy)) / (y1 - y0) * H)
+        _ACI = {1: (255, 50, 50), 2: (255, 220, 40), 3: (40, 235, 70),
+                4: (40, 220, 240), 5: (70, 140, 255), 6: (240, 70, 240),
+                7: (245, 245, 245), 251: (110, 118, 128), 253: (155, 162, 170), 256: (240, 240, 240)}
+        # Draw Google satellite inset raster first
+        if site_img_path and os.path.exists(site_img_path):
+            try:
+                ri = Image.open(site_img_path).convert("RGB")
+                p_tl = to_px(INSET[0], INSET[3]); p_br = to_px(INSET[2], INSET[1])
+                rw_p = max(10, int(round(p_br[0] - p_tl[0])))
+                rh_p = max(10, int(round(p_br[1] - p_tl[1])))
+                ri = ri.resize((rw_p, rh_p), Image.LANCZOS)
+                im.paste(ri, (int(round(p_tl[0])), int(round(p_tl[1]))))
+            except Exception:
+                pass
+        # Draw entities inside SHEET
+        texts_draw = []
+        for i in range(ms.Count):
+            try:
+                e = ms.Item(i)
+                on = e.ObjectName
+                bb = _ent_bbox(e)
+                if not bb or bb[2] < x0 - 2 or bb[0] > x1 + 2 or bb[3] < y0 - 2 or bb[1] > y1 + 2:
+                    continue
+                col = _ACI.get(int(getattr(e, "Color", 7) or 7), (220, 220, 220))
+                if on == "AcDbLine":
+                    p1 = to_px(e.StartPoint[0], e.StartPoint[1])
+                    p2 = to_px(e.EndPoint[0], e.EndPoint[1])
+                    dr.line([p1, p2], fill=col, width=1)
+                elif on in ("AcDbPolyline", "AcDb2dPolyline"):
+                    co = list(e.Coordinates)
+                    step = 2 if on == "AcDbPolyline" else 3
+                    pts = [to_px(co[k], co[k + 1]) for k in range(0, len(co) - 1, step)]
+                    if len(pts) >= 2:
+                        if bool(getattr(e, "Closed", False)):
+                            pts.append(pts[0])
+                        cw = float(getattr(e, "ConstantWidth", 0.0) or 0.0)
+                        lw = 3 if cw >= 0.6 else (2 if cw >= 0.2 else 1)
+                        dr.line(pts, fill=col, width=lw)
+                elif on == "AcDbHatch":
+                    p1 = to_px(bb[0], bb[3]); p2 = to_px(bb[2], bb[1])
+                    dr.rectangle([p1, p2], outline=(105, 112, 120), width=1)
+                elif on == "AcDbCircle":
+                    c = e.Center; r = float(e.Radius)
+                    p1 = to_px(c[0] - r, c[1] + r); p2 = to_px(c[0] + r, c[1] - r)
+                    dr.ellipse([p1, p2], outline=col, width=1)
+                elif on in ("AcDbMText", "AcDbText"):
+                    texts_draw.append((bb, col, str(plain(e.TextString or ""))[:40]))
+            except Exception:
+                pass
+        for bb, col, txt_s in texts_draw:
+            p1 = to_px(bb[0], bb[3]); p2 = to_px(bb[2], bb[1])
+            dr.rectangle([p1, p2], outline=col, width=1)
+        im.save(out_png)
+        return out_png if os.path.exists(out_png) else None
+    except Exception as ex:
+        print("preview render err", repr(ex), flush=True)
+        return None
+
+
+def _visual_compare_with_model(case, gen_png, out_json):
+    """Show the real office benchmark model PNG side-by-side with the generated plan preview PNG
+    to the vision model and save a structured visual audit JSON beside PV.dwg."""
+    try:
+        import base64, json as _json
+        import app as _app
+        if not case or not gen_png or not os.path.exists(gen_png):
+            return None
+        model_png = _find_model_image(case)
+        if not model_png or not _app._deepseek_key():
+            return None
+        b_mod = base64.b64encode(open(model_png, "rb").read()).decode()
+        b_gen = base64.b64encode(open(gen_png, "rb").read()).decode()
+        prompt = (
+            f"أنت مهندس خبير عقاري في الجزائر. الصورتان المرفقتان:\n"
+            f"- الصورة الأولى: النموذج الأصلي المعتمد من مكتبي ({case.get('case_id')} — {case.get('title')}).\n"
+            f"- الصورة الثانية: معاينة المخطط المولّد آلياً (المستطيلات تحدد مواقع النصوص والتسميات).\n"
+            "قارن الترتيب العام بدقة: موقع الإطار، نافذة المخطط، توازن وتباعد التسميات وعدم تداخلها أو ابتعادها في الفراغ الأسود، "
+            "وجود/غياب خطوط المسح الحمراء ومفتاح الرسم، جدول المساحة/المجموعات أسفل النافذة، صورة «موقع العقار» وعنوانها الأحمر.\n"
+            "أرجع JSON فقط:\n"
+            '{"similarity_score": 0, "alignment_ok": true, "issues": ["..."], "fixes": ["..."], "summary_ar": "جملة مختصرة"}'
+        )
+        res = _app._deepseek_vision_multi_json(
+            prompt, [(b_mod, "image/png"), (b_gen, "image/png")], max_tokens=16000, timeout=120
+        )
+        if not isinstance(res, dict) or res.get("error"):
+            return None
+        audit = {
+            "model_case": case.get("case_id"),
+            "model_title": case.get("title"),
+            "model_image": model_png,
+            "preview_image": gen_png,
+            "similarity_score": int(max(0, min(100, float(res.get("similarity_score") or 0)))),
+            "alignment_ok": bool(res.get("alignment_ok", True)),
+            "issues": [str(x).strip() for x in (res.get("issues") or []) if str(x).strip()][:6],
+            "fixes": [str(x).strip() for x in (res.get("fixes") or []) if str(x).strip()][:6],
+            "summary_ar": str(res.get("summary_ar") or "")[:300],
+        }
+        if out_json:
+            open(out_json, "w", encoding="utf-8").write(_json.dumps(audit, ensure_ascii=False, indent=2))
+        print("visual model audit:", audit["model_case"], "score=", audit["similarity_score"], flush=True)
+        return audit
+    except Exception as ex:
+        print("visual audit err", repr(ex), flush=True)
+        return None
+
+
 def _neutralise_neon_colors(ms):
     """Checklist: no stray cyan/yellow/magenta levant lines inside the A3 sheet."""
     try:
@@ -2742,7 +3059,7 @@ def _style_entities(ents, box, tol, color_code=3, drop_frame_area=None, parcel_a
                 if col == 3 and a > 1:
                     try:
                         e.Closed = True
-                        e.ConstantWidth = 0.7
+                        e.ConstantWidth = _lesson_green_width(0.7)
                         e.Color = color_code
                     except Exception:
                         pass
@@ -3276,13 +3593,14 @@ def _draw_survey_extract(ms, info, F, ins, scale, geo, co, color_code=1):
             cands_nb = sorted(nb_by_key.values(), key=lambda z: (z[0], z[1]))
             selected_neighbors = [(p, rp, gp, it) for (_, _, p, rp, gp, it) in cands_nb[:max_neighbors]]
 
-        # Use crisp thin red lines (0.22 mm) instead of heavy 0.5 mm bars that obscure walls
+        # Use crisp survey width derived from the closest matched office model (capped at 0.35 mm)
+        _sw_in = _lesson_survey_width(0.25)
         for (p, rawpts, gp, inter) in selected_targets:
-            _emit(rawpts, 0.22)
+            _emit(rawpts, _sw_in)
             rings_out.append((rawpts, int(p.get("il") or 0)))
             visible.append((0, p, gp, inter, False))
         for (p, rawpts, gp, inter) in selected_neighbors:
-            _emit(rawpts, 0.22)
+            _emit(rawpts, _sw_in)
             visible.append((1, p, gp, inter, False))
 
         # Place ONLY clean red neighbor group numbers strictly outside prop_raw
@@ -3953,6 +4271,23 @@ def _add_cadastral_reference(doc, ms, info, F, satellite_jpg, plan_scale=1.0, le
                     ref_rings = [[(qx + _dx_mm, qy + _dy_mm) for (qx, qy) in ring] for ring in ref_rings]
                     if float(plan_scale) > 1e-6:
                         _LAST_SAT_SHIFT_RAW = (float(_dx_mm) / float(plan_scale), float(_dy_mm) / float(plan_scale))
+                # Vision-guided rigid alignment check directly on Google houses/roads/wadis/lands
+                try:
+                    _out_stem_a = os.path.splitext(os.path.abspath(str(doc.FullName)))[0]
+                except Exception:
+                    _out_stem_a = None
+                _site_pts_ref = [to_ref(float(px), float(py)) for (px, py) in (info.get("site_pts") or [])]
+                _vdx, _vdy, _vrep = _vision_align_cadastral_to_sat(
+                    ref_img, img_x0, img_y0, ref_w, ref_h,
+                    ref_rings, _site_pts_ref, bx, by, out_stem=_out_stem_a
+                )
+                if abs(_vdx) > 0.1 or abs(_vdy) > 0.1:
+                    ref_rings = [[(qx + _vdx, qy + _vdy) for (qx, qy) in ring] for ring in ref_rings]
+                    if float(plan_scale) > 1e-6:
+                        _LAST_SAT_SHIFT_RAW = (
+                            _LAST_SAT_SHIFT_RAW[0] + float(_vdx) / float(plan_scale),
+                            _LAST_SAT_SHIFT_RAW[1] + float(_vdy) / float(plan_scale),
+                        )
             # all cadastral rings of the big reference image go into ONE block so the user can
             # easily select / move / scale / erase the whole survey plan with one click
             if ref_rings:
@@ -4690,10 +5025,16 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
                     _rb = os.path.basename(_rp).lower()
                     _od = os.path.normcase(os.path.dirname(os.path.abspath(out_dwg)))
                     _rp_dir = os.path.normcase(os.path.dirname(os.path.abspath(_rp))) if _rp else ""
+                    _sat_abs = os.path.normcase(os.path.abspath(satellite_jpg)) if satellite_jpg else ""
+                    _rp_abs = os.path.normcase(os.path.abspath(_rp)) if _rp else ""
                     if (_rb not in ("pv_google.jpg", "pv_ref.jpg")
-                            and not _rb.endswith("_site.png")):
+                            and not _rb.endswith("_site.png")
+                            and not _rb.endswith("_ref.jpg")
+                            and (_rp_abs != _sat_abs)):
                         e.Delete(); continue
-                    if (not _rp or not os.path.exists(_rp) or _rp_dir != _od):
+                    if (not _rp or not os.path.exists(_rp)):
+                        e.Delete(); continue
+                    if _rp_abs != _sat_abs and _rp_dir != _od:
                         e.Delete(); continue
                 if on == "AcDbBlockReference":
                     bn = str(getattr(e, "Name", "") or "").upper()
@@ -4711,6 +5052,17 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         doc.SendCommand('(command "_.ZOOM" "_E")\n')
     except Exception:
         pass
+    # Visual model check: render A3 sheet preview PNG and compare side-by-side against the closest office model PNG
+    try:
+        _stem_out = os.path.splitext(out_dwg)[0]
+        _site_prev = _stem_out + "_site.png"
+        if not os.path.exists(_site_prev):
+            _site_prev = satellite_jpg if (satellite_jpg and os.path.exists(satellite_jpg)) else None
+        _prev_png = _render_plan_preview_png(ms, _stem_out + "_preview.png", site_img_path=_site_prev)
+        if _prev_png and _ACTIVE_CASE:
+            _visual_compare_with_model(_ACTIVE_CASE, _prev_png, _stem_out + "_visual_audit.json")
+    except Exception as _vex:
+        print("visual compare hook err", repr(_vex), flush=True)
     saved = False
     for attempt in range(6):
         try:

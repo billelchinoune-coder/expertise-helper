@@ -935,18 +935,23 @@ def _deepseek_key():
             return m.group(1)
     return None
 
-def _deepseek_vision_json(prompt, b64, mime="image/png", max_tokens=16000):
+def _deepseek_vision_multi_json(prompt, images, max_tokens=8000, timeout=180):
+    """Send one prompt with multiple images [(b64, mime), ...] to DeepSeek vision and parse JSON."""
     key = _deepseek_key()
     if not key:
         return {"error": "مفتاح DEEPSEEK_API_KEY غير موجود"}
+    content = [{"type": "text", "text": prompt}]
+    for b64, mime in (images or []):
+        if b64:
+            content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
+    if len(content) < 2:
+        return {"error": "لا توجد صور مرفقة للمقارنة البصرية"}
     body = {"model": "deepseek-flash", "reasoning_effort": "low", "max_tokens": max_tokens,
-            "messages": [{"role": "user", "content": [
-                {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}}]}]}
+            "messages": [{"role": "user", "content": content}]}
     req = urllib.request.Request("https://api.deepseek.com/v1/chat/completions", data=json.dumps(body).encode(),
                                  headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     try:
-        resp = json.load(urllib.request.urlopen(req, timeout=180))
+        resp = json.load(urllib.request.urlopen(req, timeout=timeout))
         txt = resp["choices"][0]["message"]["content"] or ""
         m = re.search(r"\{.*\}", txt, re.S)
         if m:
@@ -961,6 +966,9 @@ def _deepseek_vision_json(prompt, b64, mime="image/png", max_tokens=16000):
         return {"raw": txt}
     except Exception as ex:
         return {"error": str(ex)}
+
+def _deepseek_vision_json(prompt, b64, mime="image/png", max_tokens=16000):
+    return _deepseek_vision_multi_json(prompt, [(b64, mime)], max_tokens=max_tokens, timeout=180)
 
 def _contract_candidates(folder):
     """Find a contract document in the dossier (PDF first, then page-like scan images)."""
@@ -1948,8 +1956,25 @@ class Handler(BaseHTTPRequestHandler):
                         time.sleep(2.5)
                         continue
                     break
+        visual_audit = None
+        align_report = None
+        model_case = PF.get("_model_case") if 'PF' in locals() else None
+        if out_plan:
+            try:
+                _stem_p = os.path.splitext(out_plan)[0]
+                _va_p = _stem_p + "_visual_audit.json"
+                if os.path.exists(_va_p):
+                    visual_audit = json.load(open(_va_p, encoding="utf-8"))
+                    if not model_case and isinstance(visual_audit, dict):
+                        model_case = visual_audit.get("model_case")
+                _ar_p = _stem_p + "_align_report.json"
+                if os.path.exists(_ar_p):
+                    align_report = json.load(open(_ar_p, encoding="utf-8"))
+            except Exception:
+                pass
         app_log("generate DONE " + str(dossier) + " docx=" + str(bool(out_docx)) + " plan=" + str(bool(out_plan)))
         return {"ok": True, "dossier": dossier, "docx": out_docx, "plan": out_plan, "plan_error": plan_err,
+                "model_case": model_case, "visual_audit": visual_audit, "align_report": align_report,
                 "template": tpl, "template_warning": template_warning,
                 "copied": copied, "contract": contract_info if 'contract_info' in locals() else None,
                 "legal": (F2.get("legal") if 'F2' in locals() else F.get("legal", "")),
