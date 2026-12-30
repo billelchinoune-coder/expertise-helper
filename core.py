@@ -354,8 +354,8 @@ def _pip(pt, poly):
             inside = not inside
     return inside
 
-def parcel_group_overlaps(info, geo, min_ratio=0.02):
-    """Split the levant parcel between all ownership groups it overlaps on the urban survey plan.
+def parcel_group_overlaps(info, geo, min_ratio=0.12):
+    """Split the levant parcel between ownership groups it genuinely overlaps on the urban survey plan.
     Returns [{p, ratio}] sorted by descending share, using the geolocated transform of the raster."""
     out = []
     try:
@@ -386,7 +386,7 @@ def parcel_group_overlaps(info, geo, min_ratio=0.02):
             return out
         clon = sum(q[0] for q in prop_ll) / len(prop_ll)
         clat = sum(q[1] for q in prop_ll) / len(prop_ll)
-        kx = 111320.0 * math.cos(math.radians(clat)); ky = 110540.0
+        kx = 111320.0 * math.cos(math.radians(clat)); ky = 111320.0
         prop = Polygon([((q[0] - clon) * kx, (q[1] - clat) * ky) for q in prop_ll])
         if not prop.is_valid:
             prop = prop.buffer(0)
@@ -394,9 +394,9 @@ def parcel_group_overlaps(info, geo, min_ratio=0.02):
             return out
         src, polys = _urban_polys_cache(geo.get("_co") or 0)
         if not polys:
-            # _urban_polys_cache needs co; caller stores it in geo or uses commune file
             return out
         minx, miny, maxx, maxy = prop.bounds
+        best_by_key = {}
         for p in polys:
             pp = p.get("pts") or []
             if len(pp) < 3:
@@ -405,7 +405,6 @@ def parcel_group_overlaps(info, geo, min_ratio=0.02):
             if pclon is None or pclat is None:
                 continue
             pk = 111320.0 * math.cos(math.radians(pclat))
-            # polygon local (around parcel centre)
             g = [((pclon + x / pk - clon) * kx, (pclat + y / 111320.0 - clat) * ky) for x, y in pp]
             xs = [q[0] for q in g]; ys = [q[1] for q in g]
             if max(xs) < minx or min(xs) > maxx or max(ys) < miny or min(ys) > maxy:
@@ -418,9 +417,20 @@ def parcel_group_overlaps(info, geo, min_ratio=0.02):
             if ia > 0:
                 r = ia / prop.area
                 if r >= min_ratio:
-                    out.append({"p": p, "ratio": r, "inter_area": ia})
-        out.sort(key=lambda z: -z["ratio"])
-        return out[:4]
+                    key = (int(p.get("se") or 0), int(p.get("il") or 0))
+                    cand = {"p": p, "ratio": r, "inter_area": ia}
+                    if key not in best_by_key or r > best_by_key[key]["ratio"]:
+                        best_by_key[key] = cand
+        out = sorted(best_by_key.values(), key=lambda z: -z["ratio"])[:4]
+        if len(out) >= 2 and out[0]["ratio"] >= 0.78:
+            out[0] = {"p": out[0]["p"], "ratio": 1.0, "inter_area": prop.area}
+            out = [out[0]]
+        elif len(out) >= 2 and prop.area <= 350.0:
+            kept = [o for o in out if o["ratio"] >= 0.20]
+            if kept:
+                tot_r = sum(o["ratio"] for o in kept)
+                out = [{"p": o["p"], "ratio": o["ratio"] / tot_r, "inter_area": o["inter_area"]} for o in kept]
+        return out
     except Exception as ex:
         try: print("parcel overlap err", ex)
         except Exception: pass
@@ -462,9 +472,9 @@ def match_urban_plan(co, info, area=None, max_results=5, geo=None):
             # --- split the parcel between ALL ownership groups it overlaps (house in 2 groups) ---
             try:
                 gcop = dict(geo); gcop["_co"] = co
-                ovs = parcel_group_overlaps(info, gcop, 0.02)
+                ovs = parcel_group_overlaps(info, gcop, 0.12)
                 if ovs:
-                    # main group = biggest share; keep every overlapping group for the report/plan
+                    # main group = biggest share; keep overlapping groups for review
                     pa, db, p = 0.0, 0.0, ovs[0]["p"]
                     ga_full = float(ga) if ga else 0.0
                     try: c = candidate_from_md(co, p["se"], p["il"], ga_full)
@@ -490,6 +500,7 @@ def match_urban_plan(co, info, area=None, max_results=5, geo=None):
                                        "legal": cg.get("legal") or "",
                                        "owner_ar": cg.get("owner_ar") or "",
                                        "ilot": cg.get("ilot") or {}})
+                    suspicious_split = (len(groups) >= 3) or (len(groups) >= 2 and ga_full <= 350.0)
                     c["ratio"] = (float(p.get("area") or 0) / ga_full) if ga_full else 0
                     c["match_method"] = "urban_plan_geo"
                     c["plan_area"] = round(float(p.get("area") or 0), 1)
@@ -497,7 +508,8 @@ def match_urban_plan(co, info, area=None, max_results=5, geo=None):
                     c["geo_boundary_dist"] = 0.0
                     c["geo_lat"] = glat; c["geo_lon"] = glon
                     c["geolocated"] = True
-                    c["match_confident"] = True
+                    c["match_confident"] = not suspicious_split
+                    c["needs_group_confirm"] = suspicious_split
                     c["rank"] = 200.0
                     c["shape_score"] = 0.0
                     c["groups"] = groups
@@ -727,7 +739,7 @@ def kml_lookup(co, sec, grp, with_neighbors=True, places=None):
         ns = {"N": [], "S": [], "E": [], "W": []}
         for d, p in cand[:16]:
             ddx = (p["centroid"][0] - lon) * math.cos(math.radians(lat)) * 111320
-            ddy = (p["centroid"][1] - lat) * 110540
+            ddy = (p["centroid"][1] - lat) * 111320.0
             ang = math.degrees(math.atan2(ddx, ddy))  # 0=N, 90=E
             side = "N" if -45 <= ang < 45 else ("E" if 45 <= ang < 135 else ("S" if ang >= 135 or ang < -135 else "W"))
             if len(ns[side]) < 2:

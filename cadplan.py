@@ -194,20 +194,23 @@ def _sync_survey_legend_post(ms):
                 e.Delete()
             except Exception:
                 pass
+        for i in range(ms.Count, 0, -1):
+            try:
+                e = ms.Item(i - 1)
+                if e.ObjectName not in ("AcDbPolyline", "AcDb2dPolyline", "AcDbLine", "AcDbHatch", "AcDbSolid"):
+                    continue
+                if int(e.Color) != 1:
+                    continue
+                bb = _ent_bbox(e)
+                if not bb:
+                    continue
+                yc = (bb[1] + bb[3]) / 2.0
+                if (bb[2] - bb[0]) < 45.0 and (bb[3] - bb[1]) < 4.0 and 2750.0 <= bb[0] and bb[2] <= 2880.0 and 1812.0 <= yc <= 1855.0:
+                    if (leg_ys and any(abs(yc - ly) < 7.5 for ly, _lx, _lx0 in leg_ys)) or (not leg_ys and 1822.0 <= yc <= 1852.0 and bb[2] < 2860.0):
+                        e.Delete()
+            except Exception:
+                pass
         if leg_ys:
-            for i in range(ms.Count, 0, -1):
-                try:
-                    e = ms.Item(i - 1)
-                    if e.ObjectName in ("AcDbPolyline", "AcDbLine") and int(e.Color) == 1:
-                        bb = _ent_bbox(e)
-                        if not bb:
-                            continue
-                        yc = (bb[1] + bb[3]) / 2.0
-                        if (bb[2] - bb[0]) < 40.0 and 2755.0 <= bb[0] and bb[2] <= 2840.0 and 1812.0 <= yc <= 1850.0:
-                            if any(abs(yc - ly) < 6.0 for ly, _lx, _lx0 in leg_ys):
-                                e.Delete()
-                except Exception:
-                    pass
             print("survey legend post-sync: removed %d orphan item(s)" % len(dels), flush=True)
     except Exception as ex:
         print("survey legend post-sync err", repr(ex))
@@ -856,6 +859,20 @@ def _add_boundary_labels(doc, ms, ins, scale, info, F, cad_nb=None):
         bx0 = ins[0] + scale * gbb[0]; bx1 = ins[0] + scale * gbb[2]
         by0 = ins[1] + scale * gbb[1]; by1 = ins[1] + scale * gbb[3]
         cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
+        # For irregular/curved/diagonal parcels (like 23-BEN YAHYA), use the polygon's interior representative_point
+        # so the green "XX جزء" label never sits on an inner edge line.
+        try:
+            _mpts_lbl = info.get("main_pts") or []
+            if len(_mpts_lbl) >= 3:
+                from shapely.geometry import Polygon as _SP_lbl
+                _pp = _SP_lbl([(ins[0] + scale * float(x), ins[1] + scale * float(y)) for x, y in _mpts_lbl])
+                if not _pp.is_valid:
+                    _pp = _pp.buffer(0)
+                if not _pp.is_empty:
+                    _rp = _pp.representative_point()
+                    cx, cy = float(_rp.x), float(_rp.y)
+        except Exception:
+            pass
         grp = F.get("group")
         if grp:
             part = (str(F.get("part") or "") + " ").strip()
@@ -1284,10 +1301,10 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
             d = math.hypot(dx, dy) or 1.0
             ux, uy = dx / d, dy / d
             offsets = [(0, 0)]
-            for k in (7.0, 14.0, 22.0, 30.0, 38.0):
+            for k in (5.0, 10.0, 16.0):
                 offsets.append((ux * k, uy * k))
-                offsets.append((-uy * k * 0.8, ux * k * 0.8))
-                offsets.append((uy * k * 0.8, -ux * k * 0.8))
+                offsets.append((-uy * k * 0.7, ux * k * 0.7))
+                offsets.append((uy * k * 0.7, -ux * k * 0.7))
             while rot > 90.0:
                 rot -= 180.0
             while rot <= -90.0:
@@ -1311,9 +1328,9 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                 occupied.append(rect)
                 return True
             return False
-        def place_force(text, px, py, h, w, rot=0.0, avoid_hatches=True, avoid_parcel=True, max_dist=58.0):
+        def place_force(text, px, py, h, w, rot=0.0, avoid_hatches=True, avoid_parcel=True, max_dist=18.0, strict_hatches=False):
             """Place a label without overlap; NEVER dump a label in empty space far from its feature."""
-            if place_free(text, px, py, h, w, rot=rot, avoid_hatches=avoid_hatches, avoid_parcel=avoid_parcel) and max_dist >= 38.0:
+            if place_free(text, px, py, h, w, rot=rot, avoid_hatches=avoid_hatches, avoid_parcel=avoid_parcel) and max_dist >= 18.0:
                 return True
             while rot > 90.0:
                 rot -= 180.0
@@ -1326,13 +1343,14 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
             _ex = _cr * (w / 2.0) + _sr * (h / 2.0)
             _ey = _sr * (w / 2.0) + _cr * (h / 2.0)
             cand = [(0.0, 0.0)]
-            for k in (4.0, 6.0, 12.0, 18.0, 25.0, 32.0, 40.0, 48.0, 58.0):
+            for k in (4.0, 6.0, 10.0, 14.0, 18.0, 24.0):
                 if k > float(max_dist):
                     continue
                 for deg in range(0, 360, 30):
                     rad = math.radians(deg)
                     cand.append((math.cos(rad) * k, math.sin(rad) * k))
-            for strict_h in ([True, False] if avoid_hatches else [False]):
+            hatch_modes = [True] if (avoid_hatches and strict_hatches) else ([True, False] if avoid_hatches else [False])
+            for strict_h in hatch_modes:
                 for (ox, oy) in cand:
                     qx, qy = px + ox, py + oy
                     if not (WINDOW[0] + 6 < qx < WINDOW[2] - 6 and WINDOW[1] + 6 < qy < WINDOW[3] - 6):
@@ -1719,23 +1737,26 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                     px, py = sides[sd]
                     px = min(max(px, WINDOW[0] + 12), WINDOW[2] - 12)
                     py = min(max(py, 1858.0), WINDOW[3] - 8)
-                    # Skip if the exact same boundary word already sits on this side
+                    # Skip if the same category already sits on this side
+                    is_road = lbl in ("طريق معبد", "طريق", "مسلك ريفي", "ممر")
+                    is_house = lbl in ("مسكن مجاور", "مسكن خاص")
                     already_here = False
                     for i in range(ms.Count):
                         e = ms.Item(i)
                         if e.ObjectName in ("AcDbMText", "AcDbText"):
                             try:
                                 pt_ = plain(str(e.TextString))
-                                if lbl in pt_:
-                                    ip = e.InsertionPoint
-                                    if ip and math.hypot(float(ip[0]) - px, float(ip[1]) - py) < 28.0:
-                                        already_here = True
-                                        break
+                                hit_cat = (lbl in pt_) or (is_house and "مسكن" in pt_)
+                                if not hit_cat:
+                                    continue
+                                ip = e.InsertionPoint
+                                if ip and math.hypot(float(ip[0]) - px, float(ip[1]) - py) < 28.0:
+                                    already_here = True
+                                    break
                             except Exception:
                                 pass
                     if already_here:
                         continue
-                    is_road = lbl in ("طريق معبد", "طريق", "مسلك ريفي", "ممر")
                     rot_use = 0.0
                     if is_road:
                         _has_l = False
@@ -1748,20 +1769,32 @@ def _add_context_labels(doc, ms, ins, scale, info, F, satellite_jpg=None):
                         if not _has_l:
                             continue  # never place a road label in empty space without a drawn road
                         place_force(lbl, px, py, 3.0, 22.8, rot=rot_use,
-                                    avoid_hatches=True, avoid_parcel=True, max_dist=10.0)
-                    elif lbl in ("مسكن مجاور", "مسكن خاص"):
-                        # only place if an actual building/hatch exists near this side
-                        has_bldg = any(
-                            not (px + 14.0 < hb[0] or px - 14.0 > hb[2] or py + 14.0 < hb[1] or py - 14.0 > hb[3])
-                            for hb in hatch_boxes
-                        ) or any(math.hypot(px - bx, py - by) < 16.0 for _f, _l, _a, bx, by in labeled_faces)
-                        if not has_bldg:
-                            continue
-                        place_force(lbl, px, py, 3.0, 22.8, rot=0.0,
-                                    avoid_hatches=False, avoid_parcel=True, max_dist=6.0)
+                                    avoid_hatches=True, avoid_parcel=True, max_dist=10.0, strict_hatches=True)
+                    elif is_house:
+                        # Snap ONLY onto an actual building center on this side — NEVER drop "مسكن مجاور" on top of a road!
+                        cand_b = []
+                        for _f, _l, _a, bx, by in labeled_faces:
+                            if math.hypot(px - bx, py - by) < 22.0:
+                                cand_b.append((math.hypot(px - bx, py - by), bx, by, _a))
+                        for hb in hatch_boxes:
+                            hcx, hcy = (hb[0] + hb[2]) / 2.0, (hb[1] + hb[3]) / 2.0
+                            if math.hypot(px - hcx, py - hcy) < 22.0:
+                                cand_b.append((math.hypot(px - hcx, py - hcy), hcx, hcy, 0.0))
+                        cand_b.sort(key=lambda z: z[0])
+                        for _d, bx, by, bang in cand_b[:2]:
+                            _on_rd = False
+                            try:
+                                _on_rd, _ = _levant_path_near(ms, bx, by, scale, tol_raw=2.5, minlen_raw=4.0)
+                            except Exception:
+                                _on_rd = False
+                            if _on_rd:
+                                continue
+                            if place_force(lbl, bx, by, 3.0, 22.8, rot=bang,
+                                           avoid_hatches=False, avoid_parcel=True, max_dist=4.0):
+                                break
                     else:
                         place_force(lbl, px, py, 3.0, 22.8, rot=0.0,
-                                    avoid_hatches=True, avoid_parcel=True, max_dist=12.0)
+                                    avoid_hatches=True, avoid_parcel=True, max_dist=12.0, strict_hatches=True)
         except Exception as ex:
             print("boundary guarantee err", ex)
     except Exception as ex:
@@ -4077,7 +4110,8 @@ def _fill_multi_group_table(doc, ms, F, texts, color_code):
     xL, xA, xG, xS, xR = 2894.0, 2911.7, 2945.2, 2963.2, 2977.3
     yTop, yHead = 1846.6, 1836.6
     nrows = len(groups) + 1  # groups + total
-    yMin = 1807.5
+    # Keep total row ("المجموع") cleanly inside the white sheet frame above WINDOW[1]
+    yMin = 1813.5
     hrow = min(10.0, (yHead - yMin) / float(nrows))
     yBot = yHead - hrow * nrows
     # grid
@@ -4323,9 +4357,9 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
                             if "موقع العقار" in plain(str(_e.TextString)):
                                 site_title_ent = _e
                                 _tmn, _tmx = _e.GetBoundingBox()
-                                inset_top = min(INSET[3], float(_tmn[1]) - 1.8)
+                                inset_top = min(INSET[3] - 2.0, float(_tmn[1]) - 3.2)
                                 if inset_top < INSET[1] + 60.0:
-                                    inset_top = INSET[3] - 5.5
+                                    inset_top = INSET[3] - 6.5
                                 break
                         except Exception:
                             pass
@@ -4376,10 +4410,22 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
                 print("crop err", ex)
             r_ent = ms.AddRaster(site_img, VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_R8, [INSET[0], INSET[1], 0.0]), bw, 0.0)
             try:
-                # Match actual placed image height if image aspect ratio differed slightly
+                # Match actual placed image height if image aspect ratio differed slightly;
+                # keep scale2 synced so the green parcel outline stays locked to pixels.
                 _rmn, _rmx = r_ent.GetBoundingBox()
+                _ah = float(_rmx[1]) - float(_rmn[1])
+                if _ah > bh + 0.2 and _ah > 1e-6:
+                    _fit = bh / _ah
+                    try:
+                        r_ent.ImageWidth = float(r_ent.ImageWidth) * _fit
+                        scale2 = scale2 * _fit
+                    except Exception:
+                        pass
+                    _rmn, _rmx = r_ent.GetBoundingBox()
                 if float(_rmx[1]) > inset_top + 0.5 and site_title_ent is not None:
-                    _move_ent(doc, site_title_ent, 0.0, (float(_rmx[1]) + 2.0) - float(site_title_ent.GetBoundingBox()[0][1]))
+                    _dy = min(2.2, (float(_rmx[1]) + 1.8) - float(site_title_ent.GetBoundingBox()[0][1]))
+                    if _dy > 0.0:
+                        _move_ent(doc, site_title_ent, 0.0, _dy)
             except Exception:
                 pass
             pts = info.get("site_pts")
@@ -4487,19 +4533,21 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
         try:
             pl_t = t.get("plain") or ""
             raw_t = t.get("raw") or ""
-            if "المساحة" in pl_t and ("\u00b2" in raw_t or "\u00b2" in pl_t):
-                t["obj"].TextString = raw_t.replace("\u00b2", "2")
+            if "المساحة" in pl_t and (re.search(r"\\U\+00[Bb]2|\u00b2", raw_t) or "\u00b2" in pl_t or "□" in pl_t):
+                fixed_raw = re.sub(r"\\U\+00[Bb]2|\u00b2", "2", raw_t).replace("□", "2")
+                if fixed_raw != raw_t:
+                    t["obj"].TextString = fixed_raw
         except Exception:
             pass
-    # Drop orphan red legend ("حدود مسح الاراضي") when no red cadastral parcel boundaries were drawn
+    # Drop orphan red legend ("حدود مسح الاراضي") AND its red swatch bar when no red cadastral parcel boundaries were drawn
     has_red_cad = bool(cad_nb)
     if not has_red_cad:
         try:
             for i in range(ms.Count):
                 e = ms.Item(i)
-                if e.ObjectName == "AcDbPolyline":
+                if e.ObjectName in ("AcDbPolyline", "AcDb2dPolyline"):
                     try:
-                        if int(e.Color) == 1 and float(e.ConstantWidth) <= 0.6:
+                        if int(e.Color) == 1 and float(getattr(e, "ConstantWidth", 0.0) or 0.0) <= 0.6:
                             bb = _ent_bbox(e)
                             if bb and bb[0] >= WINDOW[0] + 2 and bb[2] <= WINDOW[2] - 2 and bb[1] >= 1850 and bb[3] <= WINDOW[3] - 2:
                                 has_red_cad = True
@@ -4513,21 +4561,28 @@ def generate_plan(raw_dwg, out_dwg, F, satellite_jpg=None):
             leg_y = None
             for t in texts:
                 pl_t = t.get("plain") or ""
-                if "حدود مسح" in pl_t and float(t.get("x") or 0) < 2850 and float(t.get("y") or 0) < 1860:
+                if "حدود مسح" in pl_t and float(t.get("x") or 0) < 2870 and float(t.get("y") or 0) < 1865:
                     leg_y = float(t["y"])
                     try: t["obj"].Delete()
                     except Exception: pass
                     break
-            if leg_y is not None:
-                for i in range(ms.Count, 0, -1):
-                    e = ms.Item(i - 1)
-                    try:
-                        if e.ObjectName in ("AcDbPolyline", "AcDbLine") and int(e.Color) == 1:
-                            bb = _ent_bbox(e)
-                            if bb and bb[2] < 2860 and abs((bb[1] + bb[3]) / 2.0 - leg_y) < 4.0 and (bb[2] - bb[0]) < 35.0:
-                                e.Delete()
-                    except Exception:
-                        pass
+            for i in range(ms.Count, 0, -1):
+                e = ms.Item(i - 1)
+                try:
+                    if e.ObjectName not in ("AcDbPolyline", "AcDb2dPolyline", "AcDbLine", "AcDbHatch", "AcDbSolid"):
+                        continue
+                    if int(e.Color) != 1:
+                        continue
+                    bb = _ent_bbox(e)
+                    if not bb:
+                        continue
+                    cy_e = (bb[1] + bb[3]) / 2.0
+                    if not (bb[2] < 2880 and bb[0] > WINDOW[0] and (bb[3] - bb[1]) < 4.0 and (bb[2] - bb[0]) < 45.0):
+                        continue
+                    if (leg_y is not None and abs(cy_e - leg_y) < 7.5) or (leg_y is None and 1822.0 <= cy_e <= 1852.0 and bb[2] < 2860):
+                        e.Delete()
+                except Exception:
+                    pass
         except Exception as ex:
             print("legend cleanup err", ex)
     # top-left "قسم:20"

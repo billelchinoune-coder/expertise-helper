@@ -410,10 +410,10 @@
             </div>
             <div class="grid g4" style="margin-top:12px">
               <label class="field">رقم القسم
-                <input id="f-section" type="text" class="num" placeholder="09" oninput="rebuildDesig()" />
+                <input id="f-section" type="text" class="num" placeholder="09" oninput="LAST_GROUPS=null;rebuildDesig();updateSummary();" />
               </label>
               <label class="field">مجموعة الملكية
-                <input id="f-group" type="text" class="num" placeholder="14" oninput="rebuildDesig()" />
+                <input id="f-group" type="text" class="num" placeholder="14" oninput="LAST_GROUPS=null;rebuildDesig();updateSummary();" />
               </label>
               <label class="field">المساحة المرفوعة (م²)
                 <input id="f-area" type="text" class="num" placeholder="155.60" oninput="rebuildDesig(); updateSummary();" />
@@ -955,7 +955,10 @@
         const ow = (c.owners || []).map(o => [o.nom_ar || o.nom_fr, o.prenom_ar || o.prenom_fr].filter(Boolean).join(' ')).join(' / ');
         const ratio = c.ratio ? Math.round(c.ratio * 100) : null;
         const multi = (c.groups && c.groups.length > 1)
-          ? `<div class="cand-multi">موزع على ${c.groups.length} مجموعات: ${c.groups.map(g => `ق ${pad2(g.sec)} / م ${pad2(g.grp)} (${(+g.part_area || 0).toFixed(2)} م²)`).join(' + ')}</div>`
+          ? `<div class="cand-multi">${c.needs_group_confirm ? '⚠ تحقّق يدوي (قد يكون العقار في مجموعة واحدة فقط بسبب إزاحة KMZ): ' : ''}موزع على ${c.groups.length} مجموعات: ${c.groups.map(g => `ق ${pad2(g.sec)} / م ${pad2(g.grp)} (${(+g.part_area || 0).toFixed(2)} م²)`).join(' + ')}</div>`
+          : '';
+        const singleBtn = (c.groups && c.groups.length > 1)
+          ? `<button class="btn secondary" style="margin-top:6px" onclick="pickCandidate(${i}, true)">مجموعة واحدة (${pad2(c.grp)})</button>`
           : '';
         return `<div class="cand-item">
           <div>
@@ -964,17 +967,20 @@
             <div class="cand-meta">المالك: ${esc(ow || '—')} · المساحة: ${c.ilot && c.ilot.surf_cad ? c.ilot.surf_cad + ' م²' : '—'}${ratio ? ` · النسبة: ${ratio}%` : ''} · ${esc((c.ilot && c.ilot.droit) || '')}</div>
             ${multi}
           </div>
-          <button class="btn secondary" data-pick-cand="${i}">اختيار</button>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <button class="btn secondary" data-pick-cand="${i}">اختيار</button>
+            ${singleBtn}
+          </div>
         </div>`;
       }).join('');
-      if (CANDS.length === 1 || CANDS[0].geolocated) pickCandidate(0);
+      if ((CANDS.length === 1 || CANDS[0].geolocated) && !CANDS[0].needs_group_confirm) pickCandidate(0);
     }
 
-    async function pickCandidate(i) {
+    async function pickCandidate(i, forceSingle = false) {
       const c = CANDS[i]; if (!c) return;
       $('f-section').value = pad2(c.sec);
       $('f-group').value = pad2(c.grp);
-      LAST_GROUPS = (c.groups && c.groups.length > 1) ? c.groups : null;
+      LAST_GROUPS = (!forceSingle && c.groups && c.groups.length > 1) ? c.groups : null;
       $('f-legal').value = LAST_GROUPS ? LAST_GROUPS.map(g => g.legal || '').filter(Boolean).join('\n') : (c.legal || '');
       if (c.ilot && c.ilot.surf_cad) $('f-totalarea').value = formatTotalArea(c.ilot.surf_cad);
       const co = AUTO_CO || +$('f-commune').value;
@@ -1073,6 +1079,7 @@
       $('f-wilaya').value = cleanAr(LAST.commune.wilaya_ar || 'سطيف');
       $('f-section').value = pad2($('s-section').value);
       $('f-group').value = pad2($('s-group').value);
+      LAST_GROUPS = null;
       $('f-legal').value = LAST.legal || '';
       $('f-totalarea').value = LAST.area_ha || '';
       $('f-kind').value = DETECTED_KIND || LAST.kind || 'قطعة أرض';
