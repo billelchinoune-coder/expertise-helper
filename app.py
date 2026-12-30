@@ -422,7 +422,12 @@ def detect_commune(folder, extra=""):
         for nm in names:
             n = _norm_txt(nm)
             if n and len(n) >= 4 and n in blob:
-                score = len(n)
+                # Prefer the commune named right after «بلدية/دائرة» and the most frequently
+                # cited one (architect-stamp / office addresses mention other communes once);
+                # length is only a last tie-breaker (never let a longer office town win).
+                ctx = blob.count("بلديه" + n) + blob.count("دائره" + n)
+                cnt = blob.count(n)
+                score = (ctx > 0, ctx, cnt, len(n))
                 if best is None or score > best[0]:
                     best = (score, c)
     if best:
@@ -664,8 +669,19 @@ def parse_input_folder(folder, co_hint=None):
         except Exception as ex:
             res["cad_error"] = str(ex)
     res["dwg_texts"] = dwg_texts[:40]
-    # commune: search folder name, note files, txt, and drawing texts
-    res["commune"] = detect_commune(folder, extra=" ".join(dwg_texts))
+    try:
+        res["division_like"] = bool(
+            any("تقسيم" in f for f in res["files"]) or
+            any(("شهادة تقسيم" in t or "طلب شهادة تقسيم" in t or "الحالة الراهنة" in t) for t in dwg_texts)
+        )
+    except Exception:
+        res["division_like"] = False
+    # commune: search folder name, note files, txt, and drawing texts — ignore architect/office
+    # stamp lines that carry the architect's own town instead of the property's commune
+    _stamp_kw = ("مكتب الدراسات", "المهندس المعماري", "مهندسة معمارية", "مهندس معماري",
+                 "مسجل في الجدول الوطني", "Email:", "Tel:", "الهاتف", "هاتف:")
+    _comm_texts = [t for t in dwg_texts if not any(k in t for k in _stamp_kw)]
+    res["commune"] = detect_commune(folder, extra=" ".join(_comm_texts))
     if not res.get("commune") and co_hint:
         try:
             _c = core.get_commune(int(co_hint))

@@ -911,6 +911,7 @@
           parts.push(`الموقع (${srcLabel}): قسم ${pad2(d.geo.se)} / م ${pad2(d.geo.il)}`);
         }
         if (!d.dwg) parts.push('تنبيه: لا يوجد ملف DWG');
+        if (d.division_like) parts.push('يبدو أنه مجلد قسمة/تقسيم: استعمل زر «قسمة» بدل الفحص العادي');
         if (d.cad_error) parts.push('خطأ AutoCAD: ' + d.cad_error);
 
         LAST_GEO = (d.geo && d.geo.ok) ? d.geo : null;
