@@ -361,7 +361,9 @@
               <input id="f-inputdir" type="text" placeholder="مثال: D:\dossiers\17-KOUSSA AMIRE" />
               <button class="btn secondary" onclick="pickFolder()">اختيار المجلد</button>
               <button class="btn" onclick="checkInput()">فحص المجلد</button>
+              <button class="btn secondary" id="div-btn" onclick="generateDivision()">توليد القسمة</button>
             </div>
+            <div id="div-status" class="note" style="margin-top:6px"></div>
             <div id="f-inputinfo" class="note">اختر مجلد العقار ليقرأ التطبيق البلدية والمساحة وموقع Google والحدود والهوية تلقائياً.</div>
             <div id="f-warnbox" class="alert warn" style="display:none"></div>
 
@@ -1207,6 +1209,7 @@
     function showErr(m) { $('gen-error').textContent = m; $('gen-error').style.display = ''; }
 
     async function generate() {
+      if (($('f-type') && $('f-type').value === 'قسمة')) { return generateDivision(); }
       $('gen-error').style.display = 'none';
       $('gen-warn').style.display = 'none';
       $('gen-result').style.display = 'none';
@@ -1281,6 +1284,25 @@
       } finally {
         $('gen-btn').disabled = false;
       }
+    }
+
+    async function generateDivision() {
+      const p = $('f-inputdir').value.trim().replace(/^"|"$/g, '');
+      const st = $('div-status');
+      if (!p) { st.textContent = 'اختر مجلد العقار أولاً.'; return; }
+      const btn = $('div-btn'); if (btn) btn.disabled = true;
+      st.textContent = 'جاري توليد القسمة (PV.dwg + pv.docx)…';
+      try {
+        const r = await fetch('/api/division', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: p }) });
+        const d = await r.json();
+        if (!d.ok) throw new Error(d.error || 'تعذر توليد القسمة');
+        const dwg = d.dwg || '', docx = d.docx || '';
+        st.innerHTML = '<strong>تم إنشاء القسمة بنجاح</strong><br>' +
+          (dwg ? `<a href="#" onclick="openPath('${esc(dwg)}');return false;">فتح PV.dwg</a> — ` : '') +
+          (docx ? `<a href="#" onclick="openPath('${esc(docx)}');return false;">فتح pv.docx</a>` : '');
+      } catch (e) {
+        st.textContent = 'تعذر توليد القسمة: ' + e.message;
+      } finally { if (btn) btn.disabled = false; }
     }
 
     async function openPath(p) {
